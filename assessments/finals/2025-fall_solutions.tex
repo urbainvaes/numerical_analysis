@@ -1,0 +1,818 @@
+\documentclass[10pt]{article}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{fontawesome}
+\usepackage[newfloat]{minted}
+\usepackage{algpseudocode}
+\usepackage{algorithm}
+\usepackage{mdframed}
+\usepackage[margin=1.2in]{geometry}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{mathtools}
+\usepackage[colorlinks=true]{hyperref}
+\theoremstyle{definition}
+\newtheorem{question}{{\normalfont \faGears}~Question}
+\newtheorem{compexercise}{{\normalfont \faLaptop}~Implementation exercise}
+\theoremstyle{remark}
+\newtheorem*{protosolution}{Solution}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\input{../../macros.tex}
+\renewcommand{\mymarks}[1]{\textbf{#1 marks}}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\chead{Final exam -- Solutions}
+\rhead{Page \thepage}
+
+\definecolor{lightgreen}{HTML}{f1faf8}
+\newenvironment{solutionframe}
+{%
+    \begin{mdframed}[
+        leftmargin=1cm,
+        skipabove=.3cm,
+        linecolor=blue,
+        backgroundcolor=lightgreen,
+        linewidth=0pt,
+        innerleftmargin=.5em,
+        innerrightmargin=.5em,
+        innertopmargin=.3em,
+        innerbottommargin=.6em,
+    ]
+}
+{
+    \end{mdframed}
+}
+
+\newenvironment{solution}
+{\pushQED{\qed}\renewcommand{\qedsymbol}{$\triangle$}
+\begin{solutionframe}\small \begin{protosolution}}
+{\popQED\end{protosolution}\end{solutionframe}}
+
+\begin{document}
+
+\title{Numerical Analysis: Final exam {\small (\mymarks{70})} \\ Solutions}
+\author{Urbain Vaes}
+\date{Fall $(11111101001)_2$}
+\maketitle
+
+\begin{question}
+    [Floating point arithmetic, \mymarks{10}]
+    True or false?
+    \begin{enumerate}
+        \item Let $(\placeholder)_2$ denote binary representation.
+            Then
+            \(
+                (1000000000)_2 \times (0.001)_2 = (1000000)_2.
+            \)
+
+        \item It holds that
+            \(
+                (0.111111)_2 + (0.000001)_2 = (1.001)_2.
+            \)
+
+        \item
+            It holds that $(0.\overline{1100})_2 = \frac{4}{5}$.
+
+        \item
+            Let $\varepsilon_{32}$ denote the machine epsilon for the \julia{Float32} format,
+            i.e.\ \julia{eps(Float32)}.
+            Then the number~3 is representable exactly in this format,
+            and the next representable number in the \julia{Float32} format is $3 + 2\varepsilon_{32}$.
+
+        \item
+            In Julia, \julia{Float64(3.25) == Float32(3.25)} evaluates to \julia{true}.
+
+        \item
+            The spacing (in absolute value) between successive half-precision (\julia{Float16}) floating point numbers is always greater than or equal to \julia{eps(Float16)}.
+
+        \item
+            In Julia, define \julia{f(x) = x == Inf ? - x : f(-2x)}.
+            Then \julia{f(5.0)} evaluates to \julia{Inf}.
+
+        \item
+            There exists $n \in \nat$ such that the machine epsilon for the \julia{Float64} format equals $2^{-n}$.
+            In other words, the machine epsilon is an exact negative power of two.
+
+        \item
+            In Julia, it holds that \julia{eps()/3 + eps()/3 + 1 > 1} evaluates to \julia{true}.
+
+        \item
+            In Julia, the expression \julia{1 + 1024eps() == 2} evaluates to \julia{true}.
+
+        \item
+            \textbf{Bonus.}
+            Does the Julia expression \julia{log2(2 + eps()) == 2} evaluate to \julia{true} or~\julia{false}.
+
+        \item
+            \textbf{Bonus.}
+            Does the Julia expression \julia{sqrt(4 + 5eps()) == 2} evaluate to \julia{true} or \julia{false}?
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    Below, $\varepsilon = \varepsilon_{64} = 2^{-52}$ denotes the machine epsilon for \julia{Float64}.
+    \begin{enumerate}
+        \item \textbf{True}:
+            $(1000000000)_2 = 2^9$ and $(0.001)_2 = 2^{-3}$,
+            so the product is $2^6 = (1000000)_2$.
+
+        \item \textbf{False}:
+            $(0.111111)_2 + (0.000001)_2 = (1.000000)_2 = 1$,
+            whereas $(1.001)_2 = 1 + \frac{1}{8}$.
+
+        \item \textbf{True}:
+            if $x = (0.\overline{1100})_2$,
+            then $2^4 x = (1100)_2 + x = 12 + x$,
+            so $x = \frac{12}{15} = \frac{4}{5}$.
+
+        \item \textbf{True}:
+            $3 = 2^1 \times (1.1)_2$ is representable,
+            and the spacing between successive \julia{Float32} numbers in $[2, 4)$ is $2 \varepsilon_{32}$.
+
+        \item \textbf{True}:
+            $3.25 = (11.01)_2$ is representable exactly in both formats,
+            so both sides represent the same number.
+
+        \item \textbf{False}:
+            the spacing between successive \julia{Float16} numbers in $[2^{e}, 2^{e+1})$ is $2^{e} \times$\julia{eps(Float16)},
+            which is smaller than \julia{eps(Float16)} for $e < 0$.
+            For example, the spacing between 0 and \julia{nextfloat(Float16(0))} $\approx 6 \times 10^{-8}$
+            is much smaller than \julia{eps(Float16)} $= 2^{-10} \approx 10^{-3}$.
+
+        \item \textbf{False}:
+            the successive arguments are $5, -10, 20, -40, \dotsc$,
+            until $-2x$ overflows to \julia{Inf} or \julia{-Inf}.
+            If the argument is \julia{Inf}, the function returns \julia{-Inf};
+            if it is \julia{-Inf}, the function calls \julia{f(Inf)}, which also returns \julia{-Inf}.
+            Therefore \julia{f(5.0)} evaluates to \julia{-Inf}.
+
+        \item \textbf{True}:
+            $\varepsilon_{64} = 2^{-52}$.
+
+        \item \textbf{True}:
+            the expression is evaluated from left to right,
+            and \julia{eps()/3 + eps()/3} $\approx \frac{2}{3}\varepsilon$.
+            Since $1 + \frac{2}{3} \varepsilon$ is closer to $1 + \varepsilon$ than to~$1$,
+            the result of the addition is rounded to $1 + \varepsilon > 1$.
+
+        \item \textbf{False}:
+            $1 + 1024 \varepsilon = 1 + 2^{-42}$ is exactly representable and different from 2.
+
+        \item \textbf{False}:
+            even with exact arithmetic, $\log_2(2 + \varepsilon) \approx \log_2(2) = 1 \neq 2$.
+            In floating point arithmetic,
+            $2 + \varepsilon$ lies exactly halfway between 2 and $2 + 2 \varepsilon$,
+            and is rounded to $2$ (round to even), so \julia{log2(2 + eps())} returns exactly~$1$.
+
+        \item \textbf{True}:
+            the spacing between successive \julia{Float64} numbers in $[4, 8)$ is $4\varepsilon$,
+            so $4 + 5 \varepsilon$ is rounded to $4 + 4 \varepsilon$.
+            The exact square root of this number is
+            $2 \sqrt{1 + \varepsilon} = 2 + \varepsilon - \frac{\varepsilon^2}{4} + \dotsb$,
+            which is slightly smaller than the midpoint $2 + \varepsilon$ between 2 and the next \julia{Float64} number $2 + 2\varepsilon$.
+            Since \julia{sqrt} is correctly rounded, the result is exactly~2.
+    \end{enumerate}
+\end{solution}
+\begin{question}
+    [Interpolation, \mymarks{10}]
+    The first part of this question is an open-ended question,
+    while the second part is a true/false.
+
+    \begin{enumerate}
+        \item (\mymarks{5}, open-ended question)
+            Describe the Gregory--Newton method to calculate the interpolation polynomial in the case of equally spaced interpolation nodes at $\{0, 1, 2, \cdots, n\}$ 
+            and corresponding values $\{f(0), f(1), f(2), \cdots, f(n)\}$.
+            In particular, address the following points:
+            \begin{itemize}
+                \item 
+                    Write down the expression for the interpolating polynomial;
+
+                \item
+                    Discuss the advantages and disadvantages of this interpolation method compared to Lagrange interpolation;
+
+                \item
+                    Illustrate the method on a concrete example of your choice.
+            \end{itemize}
+    \item
+        (\mymarks{5}) Are the following assertions true or false?
+        \begin{itemize}
+            \item 
+                Let $f(x) = 2x^4 + x^2 - 3x - 1$,
+                and let $f_3 \in \mathcal P_3$ denote the polynomial interpolant of $f$ at four points $x_0 < x_1 < x_2 < x_3$.
+                Then
+                \[
+                    f(x) - f_3(x) = \frac{2}{4!} (x - x_0)(x - x_1)(x - x_2)(x - x_3) \, .
+                \]
+
+            \item 
+                Let $f \colon \real \to \real$ be the Runge function defined by $f(x) = (1 + 25 x^2)^{-1}$,
+                and let $f_n \in \mathcal P_{n}$ denote the polynomial interpolating $f$ at $n + 1$ equally spaced points in the interval~$[-1, 1]$.
+                Then, it holds that
+                \[
+                    \lim_{n \to \infty} \left( \max_{x \in [-1, 1]} \bigl\lvert f(x) - f_n(x) \bigr\rvert \right) = 0 \, .
+                \]
+
+            \item 
+                Let $f(x) = \sin(\pi x) + \e^x$,
+                and let $f_n$ denote the piecewise linear interpolation of $f$ at $n + 1$ equally spaced points in the interval $[-1, 1]$.
+                Then, it holds that
+                \[
+                    \lim_{n \to \infty} \biggl\lvert \int_{-1}^{1}  f(x) - f_n(x) \, \d x \biggr\rvert = 0 \, .
+                \]
+
+
+            \item
+                Consider the function $\vect F \colon \real^{n+1} \to \real$ defined by
+                \[
+                    F(\vect x) \coloneq \max_{z \in [-1, 1]} \Bigl\lvert (z - x_0)(z - x_1) \dotsb (z - x_n) \Bigr\rvert \, , 
+                    \qquad \vect x = (x_0, x_1, \dotsc, x_n) \in \real^{n+1} \, .
+                \]
+                Then $\vect F$ is \emph{maximized (as large as possible)} when the points $x_0, x_1, \dotsc, x_n$ are chosen as the roots of the Chebychev polynomial of degree $n + 1$.
+
+            \item
+                In the following code,
+                \julia{p} is the interpolating polynomial through the data in \julia{x} and \julia{y}.
+                Here, for an array \julia{y} of size $n$, the command \julia{diff(y)} returns the array of size $n-1$
+                whose $i$-th entry is equal to \julia{y[i+1] - y[i]}.
+        \begin{minted}{julia}
+x = [0, 1, 2, 3]
+y = [1, 2, 1, 2]
+
+function p(x)
+    return (y[1]
+            + diff(y)[1] * x
+            + 1/2 * diff(diff(y))[1] * x^2
+            + 1/6 * diff(diff(diff(y)))[1] * x^3)
+end
+        \end{minted}
+            \item {(\textbf{Bonus, 1 mark})}
+                Let $f(n) = 2^n$. Then for all $n \in \nat$, it holds that
+                \[
+                    f(n) = \sum_{i=0}^{+\infty} \frac{\Delta^i f(0)}{i!} n^{\underline{i}} \, ,
+                \]
+                where $\Delta$ denotes the forward difference operator,
+                meaning that $\Delta f(n) = f(n+1) - f(n)$,
+                Justify your answer.
+        \end{itemize}
+\end{enumerate}
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item
+            Many answers are possible; a good answer should contain the following elements.
+            The forward differences of $f$ are defined by $\Delta f(x) = f(x+1) - f(x)$ and $\Delta^{i+1} f = \Delta(\Delta^i f)$,
+            and the falling factorials by $x^{\underline 0} = 1$ and $x^{\underline i} = x (x-1) \dotsb (x - i + 1)$.
+            The Gregory--Newton formula expresses the interpolating polynomial as
+            \[
+                p(x) = \sum_{i=0}^{n} \frac{\Delta^i f(0)}{i!} x^{\underline i}.
+            \]
+            This is the Newton form of the interpolating polynomial,
+            where the divided differences reduce to $\frac{\Delta^i f(0)}{i!}$ because the nodes are equally spaced.
+            The coefficients are obtained from a table of differences,
+            in $\mathcal O(n^2)$ operations.
+            \begin{itemize}
+                \item \emph{Advantages}:
+                    adding a node $n+1$ only requires computing one new diagonal of the table of differences
+                    and adding one term to the sum,
+                    whereas all the Lagrange basis polynomials change.
+                    The polynomial can be evaluated in $\mathcal O(n)$ operations using a nested (Horner-like) scheme.
+
+                \item \emph{Disadvantages}:
+                    the method applies only to equally spaced nodes.
+                    Since the interpolating polynomial is unique,
+                    the approximation is the same as with Lagrange interpolation
+                    and suffers from the same issues (Runge phenomenon for equally spaced nodes).
+                    High-order differences are sensitive to round-off errors and to noise in the data.
+            \end{itemize}
+            \emph{Example}: for the data $f(0), f(1), f(2), f(3) = 1, 2, 1, 2$, the table of differences is
+            \[
+                \begin{array}{c|cccc}
+                    x & f & \Delta f & \Delta^2 f & \Delta^3 f \\
+                    \hline
+                    0 & 1 & 1 & -2 & 4 \\
+                    1 & 2 & -1 & 2 & \\
+                    2 & 1 & 1 & & \\
+                    3 & 2 & & &
+                \end{array}
+            \]
+            and so
+            $
+                p(x) = 1 + x - x(x-1) + \frac{2}{3} x(x-1)(x-2).
+            $
+            We check that $p(0) = 1$, $p(1) = 2$, $p(2) = 1$ and $p(3) = 1 + 3 - 6 + 4 = 2$.
+
+        \item
+            \begin{itemize}
+                \item \textbf{False}:
+                    the interpolation error is
+                    $f(x) - f_3(x) = \frac{f^{(4)}(\xi)}{4!} \prod_{i=0}^{3} (x - x_i)$,
+                    and $f^{(4)} = 48$,
+                    so $f(x) - f_3(x) = 2 \prod_{i=0}^{3} (x - x_i)$.
+
+                \item \textbf{False}:
+                    this is the Runge phenomenon:
+                    for equally spaced nodes, the interpolation error for the Runge function diverges as $n \to \infty$.
+
+                \item \textbf{True}:
+                    for a continuous function on a closed interval,
+                    the piecewise linear interpolant converges uniformly
+                    (here $f$ is smooth and the error is bounded by $\frac{h^2}{8} \max \lvert f'' \rvert$, with $h = \frac{2}{n}$),
+                    so the integral of the error converges to 0.
+
+                \item \textbf{False}:
+                    the roots of the Chebyshev polynomial of degree $n+1$ \emph{minimize} $F$.
+
+                \item \textbf{False}:
+                    the code uses the monomials $x^i$ instead of the falling factorials $x^{\underline i}$.
+                    Here \julia{diff(y)[1]} $= 1$, \julia{diff(diff(y))[1]} $= -2$ and \julia{diff(diff(diff(y)))[1]} $= 4$,
+                    so $p(x) = 1 + x - x^2 + \frac{2}{3} x^3$, and $p(1) = \frac{5}{3} \neq 2$.
+
+                \item \textbf{True}:
+                    since $\Delta f(n) = 2^{n+1} - 2^n = f(n)$,
+                    it holds that $\Delta^i f(0) = f(0) = 1$ for all $i$.
+                    For $n \in \nat$, we have $n^{\underline i} = 0$ for $i > n$,
+                    so the right-hand side is
+                    \[
+                        \sum_{i=0}^{n} \frac{n^{\underline i}}{i!}
+                        = \sum_{i=0}^{n} \binom{n}{i} = 2^n.
+                    \]
+                    (Equivalently, the sum truncated at $i = n$ is the polynomial interpolating $f$ at $0, \dotsc, n$, evaluated at $n$.)
+            \end{itemize}
+    \end{enumerate}
+\end{solution}
+\begin{question}
+    [Numerical interpolation, \mymarks{10}]
+    We wish to derive and implement Boole's rule for numerical integration.
+    Boole's rule is a Newton--Cotes quadrature rule based on five equally spaced points in the interval~$[-1, 1]$.
+    \begin{equation}
+        \label{eq:boole_rule}
+        I[u] \coloneq \int_{-1}^{1} u(x) \, \d x
+        \approx w_0 u(-1) + w_1 u{\left(- \frac{1}{2}\right)} + w_2 u(0) + w_3 u{\left(\frac{1}{2}\right)} + w_4 u(1)
+        \eqcolon \widehat I_5[u].
+    \end{equation}
+
+    \begin{enumerate}
+        \item
+            (\mymarks{5})
+            Calculate the weights $w_0, w_1, w_2, w_3, w_4$ to ensure that the quadrature rule $\widehat I_5$ is exact for all polynomials in $\mathcal P_d$,
+            where $d$ is as large as possible.
+            Include the details of your calculation.
+
+            \textit{\textbf{Hint}: It is useful to require that the quadrature rule is exact for the Lagrange basis polynomials.}
+
+            \textit{\textbf{Hint}: By symmetry, you can expect that $w_0 = w_4$ and $w_1 = w_3$.}
+
+        \item
+            \mymark
+            What is the degree of precision of Boole's rule~\eqref{eq:boole_rule}?
+        \item
+            (\mymarks{4})
+            Write a function \julia{boole(u, a, b)} that returns, using Boole's rule appropriately adapted to the interval $[a, b]$,
+            an approximation of the integral
+            \begin{align}
+                \label{eq:integral_midpoint}
+                \int_{a}^{b} u(x) \, \d x \, .
+            \end{align}
+
+                    \item
+            (\textbf{Bonus}, \mymarks{2})
+            Write a function \julia{composite_boole(u, a, b, N)}
+            that returns an approximation of the integral~\eqref{eq:integral_midpoint},
+            this time using a composite version of Boole's rule.
+            More precisely, the approximation should be obtained
+            by partitioning the integration interval $[a, b]$ into $N$ cells,
+            and applying Boole's rule within each cell.
+            Your function should call the function \julia{boole} you wrote in the previous item.
+
+                \end{enumerate}
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item
+            By symmetry, odd monomials are integrated exactly provided that $w_0 = w_4$ and $w_1 = w_3$.
+            Requiring that the rule be exact for $1$, $x^2$ and $x^4$ gives
+            \begin{align*}
+                2 w_0 + 2 w_1 + w_2 &= 2, \\
+                2 w_0 + \frac{2}{4} w_1 &= \frac{2}{3}, \\
+                2 w_0 + \frac{2}{16} w_1 &= \frac{2}{5}.
+            \end{align*}
+            Subtracting the third equation from the second gives $\frac{3}{8} w_1 = \frac{4}{15}$, i.e.\ $w_1 = \frac{32}{45}$.
+            Then $w_0 = \frac{1}{3} - \frac{1}{4} w_1 = \frac{7}{45}$,
+            and $w_2 = 2 - 2 w_0 - 2 w_1 = \frac{12}{45}$.
+            Therefore
+            \[
+                (w_0, w_1, w_2, w_3, w_4) = \frac{1}{45} (7, 32, 12, 32, 7).
+            \]
+            (Equivalently, $w_i = \int_{-1}^{1} \ell_i(x) \, \d x$, where $\ell_i$ are the Lagrange basis polynomials associated with the nodes.)
+
+        \item
+            The rule is exact for all polynomials of degree~5:
+            for degree at most 4 by construction, and for $x^5$ by symmetry.
+            For $x^6$, it gives
+            $2 \times \frac{7}{45} + 2 \times \frac{32}{45} \times \frac{1}{64} = \frac{1}{3} \neq \frac{2}{7}$.
+            The degree of precision is therefore~5.
+
+        \item
+            With $h = \frac{b-a}{4}$,
+            the change of variable $x = \frac{a+b}{2} + \frac{b-a}{2} t$ gives
+            \begin{minted}{julia}
+    function boole(u, a, b)
+        h = (b - a) / 4
+        return (b - a) / 90 * (7u(a) + 32u(a + h) + 12u(a + 2h) + 32u(a + 3h) + 7u(b))
+    end
+            \end{minted}
+
+        \item
+            \begin{minted}{julia}
+    function composite_boole(u, a, b, N)
+        x = range(a, b, length = N + 1)
+        return sum(boole(u, x[i], x[i+1]) for i in 1:N)
+    end
+            \end{minted}
+    \end{enumerate}
+\end{solution}
+\begin{question}
+    [Iterative method for linear systems, \textbf{10 marks}]
+    Assume that $\mat A \in \real^{n \times n}$ is a nonsingular matrix and that $\vect b \in \real^n$.
+    We wish to solve the linear system
+    \begin{equation}
+        \label{eq:linear_system}
+        \mat A \vect x = \vect b
+    \end{equation}
+    using an iterative method where each iteration is of the form
+    \begin{equation}
+        \label{eq:iterative_scheme}
+        \mat M \vect x_{k+1} = \mat N \vect x_k + \vect b.
+    \end{equation}
+    Here $\mat A = \mat M - \mat N$ is a splitting of~$\mat A$ such that $\mat M$ is nonsingular,
+    and $\vect x_k \in \real^n$ denotes the $k$-th iterate of the numerical scheme.
+
+    \begin{enumerate}
+        \item
+            (\mymarks{3})
+            Let $\vect e_k \coloneq \vect x_k - \vect x_*$,
+            where $\vect x_*$ is the exact solution to~\eqref{eq:linear_system}.
+            Prove that the error satisfies the recurrence relation
+            \[
+                \vect e_{k+1} = \mat M^{-1} \mat N \vect e_k.
+            \]
+
+        \item
+            (\mymarks{3})
+            Let $L = \norm{\mat M^{-1} \mat N}_{1}$.
+            Prove that
+            \begin{equation}
+                \label{eq:inequality_interpolation}
+                \forall k \in \nat, \qquad
+                \norm{\vect e_k}_{1} \leq L^k \norm{\vect e_0}_{1}.
+            \end{equation}
+
+        \item
+            \mymark
+            In general, is the condition $\norm{\mat M^{-1} \mat N}_{1} < 1$ sufficient
+            for convergence (that it, does it ensure that $\vect x_k \to \vect x_*$ for every $\vect x_0$)?
+            Justify briefly your answer.
+
+        \item
+            \mymark
+            In general, is the condition $\norm{\mat M^{-1} \mat N}_{1} < 1$ necessary for convergence?
+            Justify briefly your answer.
+
+        \item
+            (\textbf{2 marks})
+            Let $\vect r_k \coloneq \mat A \vect x_k - \vect b$ denote the residual at iteration~$k$.
+            Prove that
+            \[
+                \vect r_{k+1} = \mat N \mat M^{-1} \vect r_k \, .
+            \]
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item
+            Since $\mat A \vect x_* = \vect b$,
+            the exact solution satisfies $\mat M \vect x_* = \mat N \vect x_* + \vect b$.
+            Subtracting this equation from~\eqref{eq:iterative_scheme},
+            we obtain $\mat M \vect e_{k+1} = \mat N \vect e_k$,
+            and so $\vect e_{k+1} = \mat M^{-1} \mat N \vect e_k$ since $\mat M$ is nonsingular.
+
+        \item
+            By definition of the subordinate matrix norm $\norm{\placeholder}_1$,
+            \[
+                \norm{\vect e_{k+1}}_1 = \norm{\mat M^{-1} \mat N \vect e_k}_1 \leq \norm{\mat M^{-1} \mat N}_1 \norm{\vect e_k}_1 = L \norm{\vect e_k}_1.
+            \]
+            The inequality~\eqref{eq:inequality_interpolation} follows by induction,
+            since it holds trivially for $k = 0$.
+
+        \item
+            Yes: if $L < 1$, then $L^k \to 0$,
+            so $\norm{\vect e_k}_1 \to 0$ by~\eqref{eq:inequality_interpolation} for every $\vect x_0$.
+
+        \item
+            No: the method converges for every $\vect x_0$ if and only if the spectral radius $\rho(\mat M^{-1} \mat N)$ is less than 1,
+            and $\rho(\mat M^{-1} \mat N) \leq \norm{\mat M^{-1} \mat N}_1$ with strict inequality in general.
+            For example, if
+            $\mat M^{-1} \mat N = \begin{pmatrix} 0 & 2 \\ 0 & 0 \end{pmatrix}$,
+            then $\norm{\mat M^{-1} \mat N}_1 = 2$,
+            but $(\mat M^{-1} \mat N)^2 = 0$, so $\vect e_k = 0$ for all $k \geq 2$.
+
+        \item
+            Using $\mat A = \mat M - \mat N$ and~\eqref{eq:iterative_scheme},
+            \[
+                \vect r_{k+1} = \mat M \vect x_{k+1} - \mat N \vect x_{k+1} - \vect b
+                = \mat N \vect x_k - \mat N \vect x_{k+1}
+                = \mat N (\vect x_k - \vect x_{k+1}).
+            \]
+            On the other hand,
+            $\mat M (\vect x_{k+1} - \vect x_k) = \mat N \vect x_k + \vect b - \mat M \vect x_k = - \vect r_k$,
+            so $\vect x_k - \vect x_{k+1} = \mat M^{-1} \vect r_k$.
+            Therefore $\vect r_{k+1} = \mat N \mat M^{-1} \vect r_k$.
+    \end{enumerate}
+\end{solution}
+\begin{compexercise}
+    [Linear systems, \mymarks{10}]
+    Assume that $\mat A \in \real^{n \times n}$ is an \emph{upper triangular} matrix with nonzero diagonal entries (hence invertible) and that $\vect b \in \real^n$.
+    We wish to solve the linear system
+    \begin{equation}
+        \label{eq:linear_system_upper}
+        \mat A \vect x = \vect b.
+    \end{equation}
+    \begin{itemize}
+        \item
+            (\mymarks{3})
+            Solve the linear system~\eqref{eq:linear_system_upper} by backward substitution,
+            using pen and paper, in the specific case where~$\mat A$ and~$\vect b$ are given by
+            \begin{minted}{julia}
+    A = [1.0 2.0 3.0; 0.0 4.0 5.0; 0.0 0.0 6.0]
+    b = [6.0; 9.0; 6.0]
+            \end{minted}
+        \item
+            (\mymarks{4})
+            Suppose that~$\mat A$ is upper triangular.
+            Write a function \julia{backward_subs(A, b)} implementing the backward substitution algorithm for solving~\eqref{eq:linear_system_upper} in this case.
+            
+        \item
+            (\mymarks{3})
+            How many floating point operations (additions, subtractions, multiplications, divisions) does your implementation of backward substitution perform in order to solve a linear system of size~$n$?
+            Include the details of your calculation.
+
+        \item
+            (\textbf{Bonus, 2 marks})
+            Assume now that $\mat A$ is a banded upper triangular matrix with bandwidth~$1$,
+            which means that nonzero entries are only on the main diagonal and first superdiagonal.
+            Write a function \julia{banded_backward_subs(A, b)} that implements an efficient version of backward substitution for this case.
+                \end{itemize}
+\end{compexercise}
+
+\begin{solution}
+    \begin{itemize}
+        \item
+            Starting from the last equation,
+            \[
+                x_3 = \frac{6}{6} = 1, \qquad
+                x_2 = \frac{9 - 5 x_3}{4} = 1, \qquad
+                x_1 = \frac{6 - 2 x_2 - 3 x_3}{1} = 1.
+            \]
+            The solution is $\vect x = (1, 1, 1)^\t$.
+
+        \item
+            \begin{minted}{julia}
+    function backward_subs(A, b)
+        n = size(A, 1)
+        x = zeros(n)
+        for i in n:-1:1
+            s = b[i]
+            for j in i+1:n
+                s -= A[i, j] * x[j]
+            end
+            x[i] = s / A[i, i]
+        end
+        return x
+    end
+            \end{minted}
+
+        \item
+            For row~$i$, the implementation performs $n - i$ multiplications, $n - i$ subtractions and one division.
+            The total number of floating point operations is therefore
+            \[
+                \sum_{i=1}^{n} \bigl(2(n-i) + 1\bigr) = 2 \sum_{k=0}^{n-1} k + n = n(n-1) + n = n^2.
+            \]
+
+        \item
+            Only the entry $A_{i, i+1}$ is nonzero to the right of the diagonal in row~$i < n$,
+            so each step costs $\mathcal O(1)$ operations and the total cost is $3n - 2 = \mathcal O(n)$:
+            \begin{minted}{julia}
+    function banded_backward_subs(A, b)
+        n = size(A, 1)
+        x = zeros(n)
+        x[n] = b[n] / A[n, n]
+        for i in n-1:-1:1
+            x[i] = (b[i] - A[i, i+1] * x[i+1]) / A[i, i]
+        end
+        return x
+    end
+            \end{minted}
+    \end{itemize}
+\end{solution}
+\begin{question}
+    [Iterative method for nonlinear equations, \textbf{10 marks}]
+    Consider the problem of finding a root of a nonlinear function $f \colon \real \to \real$.
+    \begin{itemize}
+        \item (\mymarks{2})
+            Assume that a numerical scheme of the form
+            \begin{equation}
+                \label{eq:iterative_nonlinear}
+                x_{k+1} = F(x_k)
+            \end{equation}
+            is employed to find a root of $f$,
+            where $F \colon \real \to \real$ is a given function.
+            Assume additionally that~$F$ is globally Lipschitz continuous with Lipschitz constant~$L < 1$,
+            and that there exists a fixed point~$x_*$ of~$F$.
+            First, prove that the fixed point~$x_*$ is unique.
+
+        \item
+            (\mymarks{3})
+            Under the same assumptions as in the previous item,
+            prove that the sequence of iterates $(x_k)_{k \in \nat}$ converges to~$x_*$ for any initial guess~$x_0$.
+        \item
+            (\mymarks{3})
+            We wish to compute~$x_* = \sqrt[4]{2}$.
+            Propose an iterative scheme of the form~\eqref{eq:iterative_nonlinear} to approximate this value.
+            Write down the expression of the function~$F$ you propose.
+            Is the convergence of your scheme superlinear? Justify your answer by examining the value of $F'(x_*)$.
+
+        \item
+            (\mymarks{2})
+            Illustrate graphically the convergence of your scheme from the previous item,
+            for the specific case where the initial guess is $x_0 = 1$.
+    \end{itemize}
+\end{question}
+
+\begin{solution}
+    \begin{itemize}
+        \item
+            Suppose that $x_*$ and $y_*$ are two fixed points of $F$.
+            Then
+            $
+                \lvert x_* - y_* \rvert = \lvert F(x_*) - F(y_*) \rvert \leq L \lvert x_* - y_* \rvert,
+            $
+            so $(1 - L) \lvert x_* - y_* \rvert \leq 0$.
+            Since $L < 1$, this implies that $x_* = y_*$.
+
+        \item
+            For all $k \in \nat$, it holds that
+            \[
+                \lvert x_{k+1} - x_* \rvert = \lvert F(x_k) - F(x_*) \rvert \leq L \lvert x_k - x_* \rvert.
+            \]
+            By induction, $\lvert x_k - x_* \rvert \leq L^k \lvert x_0 - x_* \rvert$,
+            which tends to 0 as $k \to \infty$ because $L < 1$.
+
+        \item
+            A natural choice is the Newton--Raphson method applied to $f(x) = x^4 - 2$,
+            which corresponds to
+            \[
+                F(x) = x - \frac{x^4 - 2}{4 x^3} = \frac{3x}{4} + \frac{1}{2 x^3}.
+            \]
+            Then $F'(x) = \frac{3}{4} - \frac{3}{2 x^4}$,
+            and so $F'(x_*) = \frac{3}{4} - \frac{3}{2 \times 2} = 0$.
+            Since $F(x_*) = x_*$ and $F'(x_*) = 0$,
+            a Taylor expansion gives $x_{k+1} - x_* = F(x_k) - F(x_*) = \frac{1}{2} F''(\xi_k) (x_k - x_*)^2$,
+            so the convergence is superlinear (in fact quadratic) for $x_0$ sufficiently close to~$x_*$.
+
+        \item
+            The iterates are obtained graphically by the ``cobweb'' construction:
+            starting from $(x_0, x_0)$ on the diagonal,
+            one moves vertically to the graph of $F$, at $(x_0, F(x_0)) = (x_0, x_1)$,
+            then horizontally back to the diagonal, at $(x_1, x_1)$, and so on.
+            Starting from $x_0 = 1$, we obtain $x_1 = 1.25$, $x_2 \approx 1.1935$, $x_3 \approx 1.18923$,
+            which converge rapidly to $x_* = \sqrt[4]{2} \approx 1.189207$:
+            \begin{center}
+                \begin{tikzpicture}
+                    \begin{axis}[
+                            width=.6\textwidth,
+                            xmin=0.95, xmax=1.3, ymin=0.95, ymax=1.3,
+                            xlabel=$x$, legend pos=south east,
+                            legend style={font=\footnotesize},
+                        ]
+                        \addplot[domain=0.95:1.3, samples=100, thick, blue] {3*x/4 + 1/(2*x^3)};
+                        \addlegendentry{$F(x)$}
+                        \addplot[domain=0.95:1.3, black] {x};
+                        \addlegendentry{$y = x$}
+                        \addplot[red, mark=*, mark size=1pt] coordinates {
+                            (1, 1) (1, 1.25) (1.25, 1.25) (1.25, 1.1935) (1.1935, 1.1935) (1.1935, 1.18923) (1.18923, 1.18923)
+                        };
+                        \addlegendentry{iterates}
+                    \end{axis}
+                \end{tikzpicture}
+            \end{center}
+    \end{itemize}
+\end{solution}
+\begin{compexercise}
+    [Iterative methods for nonlinear equations, \mymarks{10}]
+    We wish to calculate the point $(x_*, y_*) \in \real^2$ on the parabolic curve $y = x^2$ that is closest to the point $(3, 1)$.
+    \begin{itemize}
+        \item
+            (\mymarks{2})
+            Find a function~$f \colon \real \to \real$ such that the root of~$f$ corresponds to the $x$-coordinate of this point.
+
+        \item
+            (\mymarks{2})
+            Let~$\varepsilon$ denote the dual unit satisfying~$\varepsilon^2 = 0$.
+            Calculate $f(x + \varepsilon)$ for $x \in \real$,
+            and deduce from the result an expression for $f'(x)$.
+
+        \item
+            (\mymarks{4})
+            Implement the Newton--Raphson method to find an approximation of the root of a general differentiable function~$g \colon \real \to \real$,
+            starting from the initial guess $x_0$.
+            Use an appropriate stopping criterion, and use automatic differentiation to compute the derivative~$g'$.
+            Your function should return only the final approximation of the root.
+
+            \textbf{Hint:}
+            Recall that \julia{ForwardDiff.derivative(g, x)} computes the derivative of~$g$ at~$x$.
+            
+        \item
+            (\mymarks{2})
+            Use your implementation of the Newton--Raphson method (i.e., call the function with appropriate arguments) to find an approximation of the point $(x_*, y_*)$ introduced above,
+            and print the result.
+            
+        \item
+            (\textbf{Bonus, 2 marks})
+            The secant method is an iterative method for finding a root of a function~$f \colon \real \to \real$,
+            where each iteration depends on the two previous iterates,
+            according to the formula
+            \[
+                x_{k+1} = x_k - f(x_k) \frac{x_k - x_{k-1}}{f(x_k) - f(x_{k-1})} \, .
+            \]
+            Implement the secant method to find an approximation of the root of~$f$,
+            starting from the initial guesses $x_0$ and $x_1$.
+                \end{itemize}
+\end{compexercise}
+
+\begin{solution}
+    \begin{itemize}
+        \item
+            The squared distance between $(x, x^2)$ and $(3, 1)$ is $d(x) = (x - 3)^2 + (x^2 - 1)^2$,
+            and its minimizer is a root of $\frac{1}{2} d'(x) = (x - 3) + 2x (x^2 - 1)$.
+            We can therefore take
+            \[
+                f(x) = 2x^3 - x - 3.
+            \]
+            Since $f$ is increasing for $\lvert x \rvert \geq \frac{1}{\sqrt 6}$ and $f(x) < 0$ for $\lvert x \rvert \leq \frac{1}{\sqrt 6}$,
+            this function has a unique real root, which is the minimizer of $d$.
+
+        \item
+            Using $\varepsilon^2 = \varepsilon^3 = 0$,
+            \[
+                f(x + \varepsilon)
+                = 2 (x^3 + 3 x^2 \varepsilon) - (x + \varepsilon) - 3
+                = (2x^3 - x - 3) + (6x^2 - 1) \varepsilon,
+            \]
+            and so $f'(x) = 6x^2 - 1$.
+
+        \item
+            \begin{minted}{julia}
+    using ForwardDiff
+    function newton_raphson(f, x0; tol = 1e-12, maxiter = 10_000)
+        x = x0
+        for _ in 1:maxiter
+            dx = f(x) / ForwardDiff.derivative(f, x)
+            x -= dx
+            if abs(dx) < tol
+                return x
+            end
+        end
+        error("Newton-Raphson did not converge")
+    end
+            \end{minted}
+
+        \item
+            \begin{minted}{julia}
+    f(x) = 2x^3 - x - 3
+    x = newton_raphson(f, 1.0)
+    println((x, x^2))  # (1.289623901485061, 1.6631298072815504)
+            \end{minted}
+
+        \item
+            \begin{minted}{julia}
+    function secant(f, x0, x1; tol = 1e-12, maxiter = 10_000)
+        for _ in 1:maxiter
+            x2 = x1 - f(x1) * (x1 - x0) / (f(x1) - f(x0))
+            if abs(x2 - x1) < tol
+                return x2
+            end
+            x0, x1 = x1, x2
+        end
+        error("The secant method did not converge")
+    end
+            \end{minted}
+    \end{itemize}
+\end{solution}
+
+
+\end{document}

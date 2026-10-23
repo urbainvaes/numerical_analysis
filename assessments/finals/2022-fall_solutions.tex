@@ -1,0 +1,905 @@
+\documentclass[11pt]{article}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage[newfloat]{minted}
+\usepackage{algpseudocode}
+\usepackage{algorithm}
+\usepackage[margin=1.2in]{geometry}
+\usepackage{amsmath,amsthm}
+\usepackage{mathtools}
+\usepackage{enumitem}
+\usepackage[colorlinks=true]{hyperref}
+\usepackage[capitalize,nameinlink]{cleveref}
+\usepackage{amssymb}
+\setlist[enumerate]{font=\bfseries}
+\theoremstyle{definition}
+\newtheorem{question}{Question}
+\theoremstyle{remark}
+\input{../../macros.tex}
+% \usepackage{tikz-cd}
+% \usetikzlibrary{graphs,graphdrawing}
+% \usetikzlibrary{backgrounds}
+
+\theoremstyle{plain}% default
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\crefname{figure}{Figure}{Figures}
+
+\usepackage{mdframed}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\theoremstyle{remark}
+\newtheorem*{protosolution}{Solution}
+\definecolor{lightgreen}{HTML}{f1faf8}
+\newenvironment{solutionframe}
+{%
+    \begin{mdframed}[
+        leftmargin=1cm,
+        skipabove=.3cm,
+        linecolor=blue,
+        backgroundcolor=lightgreen,
+        linewidth=0pt,
+        innerleftmargin=.5em,
+        innerrightmargin=.5em,
+        innertopmargin=.3em,
+        innerbottommargin=.6em,
+    ]
+}
+{
+    \end{mdframed}
+}
+\newenvironment{solution}
+{\pushQED{\qed}\renewcommand{\qedsymbol}{$\triangle$}
+\begin{solutionframe}\small \begin{protosolution}}
+{\popQED\end{protosolution}\end{solutionframe}}
+
+\begin{document}
+
+\title{Numerical Analysis: Final Exam \\
+\small{(\textbf{50 marks}, only the 5 best questions count)} \\ Solutions}
+\author{Urbain Vaes}
+\date{12 December 2022}
+\maketitle
+
+\noindent You are allowed to use a calculator, but not \emph{Julia} or \emph{Python}.
+
+\begin{question}
+    [Floating point arithmetic, \textbf{10 marks}]
+    True or false? +1/0/-1
+    \begin{enumerate}
+        \item
+            Let $(\placeholder)_3$ denote base 3 representation.
+            It holds that
+            \[
+                (222,222)_3 + (1)_3 = (1,000,000)_3.
+            \]
+
+        \item
+            Let $(\placeholder)_2$ denote base 2 representation.
+            It holds that
+            \[
+                3 \times (0.0101)_2 = (0.1111)_2.
+            \]
+
+        \item
+            The following equality holds
+            \[
+                (0.\overline{011})_2 = \frac{3}{4}.
+            \]
+
+        \item
+            The number $x = (d_1 d_2 d_3)_3$ for $d_1, d_2, d_3 \in \{0, 1, 2\}$ is a multiple of~$3$ if and only if~$d_3 = 0$.
+
+        \item
+            In Julia, \julia{Float64(0.375) == Float32(0.375)} evaluates to \julia{true}.
+
+        \item
+            The value of the machine epsilon is the same for the single precision~($\floating_{32}$) and the double precision ($\floating_{64}$) formats.
+
+        \item
+            The spacing (in absolute value) between successive double-precision (\julia{Float64}) floating point numbers is equal to the machine epsilon.
+
+        \item
+            All the natural numbers can be represented exactly in the double precision floating point format~$\floating_{64}$.
+
+        \item
+            Machine addition in the $\floating_{64}$ format is associative but not commutative.
+
+        \item
+             In Julia \julia{exp(eps()) == 1 + eps()} evaluates to \julia{true}.
+             (Remember that, by default, rounding is to the nearest representable number).
+
+        \item
+             In Julia \julia{sqrt(1 + eps()) == 1 + eps()} evaluates to \julia{true}.
+
+        \item
+            Let $x$ and $y$ be two numbers in $\floating_{64}$.
+            The result of the machine multiplication $x \mtimes y$ is sometimes exact and sometimes not,
+            depending on the values of $x$ and $y$.
+
+        \item
+            In Julia, let \julia{f(x) = (x == x/100.0) ? x : f(x/100.0)}
+            \footnote{%
+                In Python, let \mintinline{python}{f = lambda x: x if x == x/100.0 else f(x/100.0)}
+            }.
+            Then \julia{f(3.0)} returns \julia{0.0}.
+
+        % \item
+        %     In a fixed point format with~$p$ bits, the set of real numbers that can be represented is of the form
+        %     \begin{align}
+        %         \Bigl\{ i \delta: i \in \nat \text{ and } -2^{p-1} \leq i \leq 2^{p-1} + 1 \Bigr\},
+        %     \end{align}
+        %     for some parameter $\delta \in \real$.
+        %     In such a format, the absolute spacing between successive numbers is constant.
+
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    Below, $\varepsilon = 2^{-52}$ denotes the machine epsilon for $\floating_{64}$.
+    \begin{enumerate}
+        \item \textbf{True}:
+            $(222,222)_3 = 3^6 - 1$, so adding 1 gives $3^6 = (1,000,000)_3$.
+
+        \item \textbf{True}:
+            $3 \times (0.0101)_2 = 3 \times \frac{5}{16} = \frac{15}{16} = (0.1111)_2$.
+
+        \item \textbf{False}:
+            if $x = (0.\overline{011})_2$, then $2^3 x = (11)_2 + x = 3 + x$,
+            so $x = \frac{3}{7}$.
+
+        \item \textbf{True}:
+            $x = 9 d_1 + 3 d_2 + d_3$, so $x$ is a multiple of 3 if and only if $d_3 \in \{0, 1, 2\}$ is, i.e.\ if and only if $d_3 = 0$.
+
+        \item \textbf{True}:
+            $0.375 = \frac{3}{8} = (0.011)_2$ is exactly representable in both formats.
+
+        \item \textbf{False}:
+            the machine epsilon is $2^{-23}$ for $\floating_{32}$ and $2^{-52}$ for $\floating_{64}$.
+
+        \item \textbf{False}:
+            the spacing between successive numbers in $[2^e, 2^{e+1})$ is $2^e \varepsilon$,
+            so it depends on the magnitude of the numbers.
+
+        \item \textbf{False}:
+            for example, $2^{53} + 1$ is not representable in $\floating_{64}$.
+
+        \item \textbf{False}:
+            it is the opposite: machine addition is commutative but not associative.
+            For example, $(1 \madd \varepsilon/2) \madd \varepsilon/2 = 1$,
+            whereas $1 \madd (\varepsilon/2 \madd \varepsilon/2) = 1 + \varepsilon$.
+
+        \item \textbf{True}:
+            $\exp(\varepsilon) = 1 + \varepsilon + \frac{\varepsilon^2}{2} + \dotsb$
+            is much closer to $1 + \varepsilon$ than to the neighbouring floating point numbers $1$ and $1 + 2 \varepsilon$.
+
+        \item \textbf{False}:
+            $\sqrt{1 + \varepsilon} = 1 + \frac{\varepsilon}{2} - \frac{\varepsilon^2}{8} + \dotsb$
+            is slightly smaller than the midpoint $1 + \frac{\varepsilon}{2}$ between 1 and $1 + \varepsilon$,
+            so it is rounded to 1.
+
+        \item \textbf{True}:
+            for example, $2 \mtimes 3 = 6$ is exact,
+            whereas $0.1 \mtimes 0.1$ is not,
+            because the exact product of two numbers with 53 significant bits may require up to 106 significant bits.
+
+        \item \textbf{True}:
+            the condition \julia{x == x/100.0} holds only for $x = 0$ (among finite numbers).
+            Dividing 3 repeatedly by 100,
+            we obtain a number that underflows to 0 after finitely many steps,
+            and then the function returns \julia{0.0}.
+    \end{enumerate}
+\end{solution}
+
+\begin{question}
+    [Interpolation, \textbf{10 marks}]
+    Let~$u\colon [-1, 1] \to \real$ be given by
+    \begin{align*}
+        u(x) = x^3.
+    \end{align*}
+    Let $p \colon [-1, 1] \to \real$ denote the interpolating polynomial of~$u$ at nodes $x_0 < x_1 < x_2$,
+    all contained in the interval $[-1, 1]$.
+    \begin{enumerate}
+        \itemsep0pt
+        \item
+            \mymarks{2}
+            Let $e(x) := u(x) - p(x)$.
+            Prove, without assuming any result shown in class,
+            that the interpolation error satisfies
+            \[
+                \forall x \in [0, 1], \qquad
+                e(x) = (x-x_0) (x-x_1) (x-x_2).
+            \]
+
+        \item
+            \mymarks{2}
+            Using a method of your choice,
+            calculate the interpolating polynomial $p$ in the particular case where
+            \begin{equation}
+                \label{eq:particular_case}
+                x_0 = -1, \qquad x_1 = 0, \qquad x_2 = 1.
+            \end{equation}
+
+        \item \mymarks{2}
+            We denote the maximum absolute value of the error by
+            \begin{equation}
+                \label{eq:max_error}
+                E := \max_{x \in [-1, 1]} \abs[\big]{e(x)}.
+            \end{equation}
+            Calculate the value of $E$ in the particular case~\eqref{eq:particular_case}.
+
+        \item
+            \mymarks{2}
+            We denote by~$T_3 \colon [-1, 1] \to \real$ the Chebyshev polynomial given by
+            \[
+                T_3(x) := \cos\bigl(3 \arccos(x)\bigr).
+            \]
+            Show that
+            \[
+                T_3(x) = 4x^3 - 3x
+            \]
+            and calculate the roots~$z_0, z_1, z_2$ of $T_3$.
+
+            \textbf{Hint:} Note that $\cos (3 \theta) = \Re \left( \e^{\i 3\theta} \right) = \Re \bigl( \left(\e^{\i \theta} \right)^3 \bigr)$, where $\e^{i \theta} = \cos (\theta) + \i \sin (\theta)$.
+
+        \item
+            \mymarks{2}
+            Find the expression of the error~$e(x)$ and the maximum absolute error~$E$ given in~\eqref{eq:max_error}
+            in the case where the interpolation nodes~$x_0, x_1, x_2$ are given by~$z_0, z_1, z_2$.
+
+        \item
+            *\mybonus{2}
+            Show that the maximum absolute error~\eqref{eq:max_error},
+            viewed as a function of the interpolation nodes~$x_0, x_1, x_2$,
+            is minimized when $x_i = z_i$ for $i \in \{0, 1, 2\}$.
+
+            \textbf{Hint:} Reason by contradiction and notice that
+            \[
+                \bigl\lvert T_3(y) \bigr\rvert = 1
+                \qquad \text{ for $y \in \left\{-1, -\frac{1}{2}, \frac{1}{2}, 1 \right\}$  }.
+            \]
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item
+            Since $p \in \mathcal P_2$,
+            the error $e = u - p$ is a polynomial of degree 3 with leading coefficient~1.
+            In addition, it vanishes at $x_0$, $x_1$ and $x_2$ by definition of~$p$.
+            A polynomial of degree~3 with three distinct roots $x_0, x_1, x_2$ is of the form $c (x-x_0)(x-x_1)(x-x_2)$,
+            and $c = 1$ by comparing the leading coefficients.
+            Therefore $e(x) = (x-x_0)(x-x_1)(x-x_2)$ for all $x \in \real$, and in particular on $[0, 1]$.
+
+        \item
+            By the previous item,
+            $p(x) = u(x) - (x+1) x (x-1) = x^3 - (x^3 - x) = x$.
+
+        \item
+            In this case $e(x) = x^3 - x$, which is an odd function.
+            Its derivative $3x^2 - 1$ vanishes at $x = \pm \frac{1}{\sqrt 3}$,
+            and $e(\pm 1) = 0$, so
+            \[
+                E = \left\lvert e\left(\frac{1}{\sqrt 3}\right) \right\rvert
+                = \frac{1}{\sqrt 3} \left( 1 - \frac{1}{3} \right) = \frac{2}{3 \sqrt 3} = \frac{2 \sqrt 3}{9} \approx 0.385.
+            \]
+
+        \item
+            Let $\theta = \arccos(x)$, so that $x = \cos(\theta)$ and $\sin(\theta)^2 = 1 - x^2$.
+            By the binomial formula,
+            \[
+                \cos(3\theta)
+                = \Re \bigl( (\cos \theta + \i \sin \theta)^3 \bigr)
+                = \cos(\theta)^3 - 3 \cos(\theta) \sin(\theta)^2
+                = x^3 - 3x(1 - x^2) = 4x^3 - 3x.
+            \]
+            The roots satisfy $3 \arccos(x) \in \left\{ \frac{\pi}{2}, \frac{3\pi}{2}, \frac{5\pi}{2} \right\}$,
+            so
+            $z_0 = \cos\left(\frac{5\pi}{6}\right) = - \frac{\sqrt 3}{2}$,
+            $z_1 = \cos\left(\frac{\pi}{2}\right) = 0$ and
+            $z_2 = \cos\left(\frac{\pi}{6}\right) = \frac{\sqrt 3}{2}$.
+
+        \item
+            By the first item, $e$ is the monic polynomial of degree 3 with roots $z_0, z_1, z_2$, that is
+            \[
+                e(x) = x \left(x^2 - \frac{3}{4}\right) = \frac{1}{4} T_3(x).
+            \]
+            Since $\lvert T_3(x) \rvert = \lvert \cos\bigl(3 \arccos(x)\bigr) \rvert \leq 1$, with equality at $x = 1$,
+            we deduce that $E = \frac{1}{4}$.
+
+        \item
+            For given nodes, let $\omega(x) = (x-x_0)(x-x_1)(x-x_2)$, so that $E = \max_{[-1, 1]} \lvert \omega \rvert$ by the first item.
+            Suppose for contradiction that $\max_{[-1, 1]} \lvert \omega \rvert < \frac{1}{4}$.
+            The function $d = \frac{1}{4} T_3 - \omega$ is a polynomial of degree at most 2,
+            because both $\frac{1}{4} T_3$ and $\omega$ are monic of degree 3.
+            Since $\frac{1}{4} T_3$ takes the values $-\frac{1}{4}, \frac{1}{4}, -\frac{1}{4}, \frac{1}{4}$
+            at the points $y = -1, -\frac{1}{2}, \frac{1}{2}, 1$,
+            the polynomial $d$ takes nonzero values of alternating signs at these four points.
+            By the intermediate value theorem, $d$ has at least three roots,
+            so $d = 0$ since it has degree at most 2.
+            Then $\omega = \frac{1}{4} T_3$, which contradicts $\max_{[-1, 1]} \lvert \omega \rvert < \frac{1}{4}$.
+            Therefore $E \geq \frac{1}{4}$ for any choice of nodes,
+            with equality when $x_i = z_i$.
+    \end{enumerate}
+\end{solution}
+
+\begin{question}
+    [Numerical integration, \textbf{10 marks}]
+    Let $u \colon [0, 1] \to \real$ be a function we wish to integrate and
+    \[
+        I := \int_{0}^{1} u(x) \, \d x.
+    \]
+    \begin{enumerate}
+        \item
+        \mymarks{3}
+        Consider the following integration rule:
+        \begin{equation}
+            \label{eq:newton_cotes}
+            I\approx w_1 u(0) + w_2 u(1).
+        \end{equation}
+        Find the weights $w_1, w_2 \in \real$ so that this integration rule has the highest possible degree of precision.
+        What is the degree of precision of the rule constructed?
+
+        \item
+        \mymarks{3}
+            Let $x_i = i/n$ for $i = 0, \dotsc, n$.
+            The composite trapezoidal rule is given by
+            \begin{equation}
+                \label{eq:composite_rule}
+                I
+                \approx \frac{1}{2n} \bigl( u(x_0) + 2 u(x_1) + 2 u(x_2) + \dotsb + 2 u(x_{n-2}) + 2 u(x_{n-1}) + u(x_n) \bigr) =: \widehat I_n.
+            \end{equation}
+            Explain how this rule can be obtained by applying a generalization of the integration rule~\eqref{eq:newton_cotes} in each interval $[x_i, x_{i+1}]$.
+            % (more precisely
+            % from a generalization of the rule~\eqref{eq:newton_cotes} to any interval $[x_i, x_{i+1}]$).
+
+        \item
+        \mymarks{3}
+            Assume that $u \in C^2\bigl([0, 1]\bigr)$.
+            Show that, for all $n \in \nat_{>0}$,
+            \begin{equation}
+                \label{eq:error_bound_trapezoidal}
+                \bigl\lvert I - \widehat I_n \bigr\rvert
+                \leq \frac{C_2}{12 n^2},
+                \qquad
+                C_2 := \sup_{\xi \in [0, 1]} \abs*{u''(\xi)}.
+            \end{equation}
+            You may use~\cref{proposition:interpolation_error} at the end of this document for the interpolation error.
+        \item
+        \mymark
+        In this part of the question, we assume that $u$ is a quadratic polynomial.
+        It is possible to show that, in this case,
+        \[
+             I - \widehat I_n = - \frac{u''(0)}{12 n^2}.
+        \]
+        Explain how, given two approximations $\widehat I_n$ and $\widehat I_{2n}$ obtained with~\eqref{eq:composite_rule},
+        a better approximation of the integral~$I$ can be obtained by a linear combination of the form
+        \[
+            \alpha_1 \widehat I_n + \alpha_2 \widehat I_{2n}.
+        \]
+
+        \item
+        *\mybonus{2}
+        Instead of~\eqref{eq:newton_cotes},
+        consider a more general integration rule of the form
+        \begin{equation}
+            \label{eq:gauss_legendre}
+            \int_{0}^{1} u(x) \, \d x \approx w_1 u(x_1) + w_2 u(x_2).
+        \end{equation}
+        Find the weights $w_1, w_2 \in \real$ and the nodes $x_1, x_2 \in [0, 1]$ so that this integration rule has the highest possible degree of precision.
+        What is the degree of precision obtained?
+
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item
+            Exactness for $u(x) = 1$ and $u(x) = x$ gives
+            $w_1 + w_2 = 1$ and $w_2 = \frac{1}{2}$,
+            so $w_1 = w_2 = \frac{1}{2}$ (trapezoidal rule).
+            For $u(x) = x^2$, the rule gives $\frac{1}{2} \neq \frac{1}{3}$,
+            so the degree of precision is 1.
+            It is not possible to do better, because two conditions already determine the weights.
+
+        \item
+            By the change of variable $x = a + (b-a) t$,
+            the rule~\eqref{eq:newton_cotes} generalizes to an interval $[a, b]$ as
+            $\int_a^b u(x) \, \d x \approx \frac{b-a}{2} \bigl(u(a) + u(b)\bigr)$.
+            Applying this rule in each interval $[x_i, x_{i+1}]$, of length $\frac{1}{n}$, and summing, we obtain
+            \[
+                I = \sum_{i=0}^{n-1} \int_{x_i}^{x_{i+1}} u(x) \, \d x
+                \approx \sum_{i=0}^{n-1} \frac{1}{2n} \bigl( u(x_i) + u(x_{i+1}) \bigr) = \widehat I_n,
+            \]
+            since each interior node belongs to two intervals.
+
+        \item
+            Let $h = \frac{1}{n}$.
+            In each interval, the trapezoidal rule integrates exactly the linear interpolant $\widehat u$ of $u$ at $x_i$ and $x_{i+1}$.
+            By~\cref{proposition:interpolation_error},
+            \[
+                \left\lvert \int_{x_i}^{x_{i+1}} u(y) - \widehat u(y) \, \d y \right\rvert
+                \leq \frac{C_2}{2} \int_{x_i}^{x_{i+1}} (y - x_i)(x_{i+1} - y) \, \d y
+                = \frac{C_2}{2} \times \frac{h^3}{6} = \frac{C_2 h^3}{12}.
+            \]
+            Summing over the $n$ intervals gives
+            $\bigl\lvert I - \widehat I_n \bigr\rvert \leq n \frac{C_2 h^3}{12} = \frac{C_2}{12 n^2}$.
+
+        \item
+            We have $I - \widehat I_n = - \frac{c}{n^2}$ and $I - \widehat I_{2n} = - \frac{c}{4n^2}$, with $c = \frac{u''(0)}{12}$.
+            Multiplying the second equation by 4 and subtracting the first one,
+            we eliminate $c$ and obtain $3I = 4 \widehat I_{2n} - \widehat I_n$, that is
+            \[
+                I = - \frac{1}{3} \widehat I_n + \frac{4}{3} \widehat I_{2n}.
+            \]
+            This combination (Richardson extrapolation) is exact for quadratic polynomials,
+            and for a general smooth function it gives a more accurate approximation than $\widehat I_{2n}$.
+
+        \item
+            This is the Gauss--Legendre rule with two nodes,
+            which has degree of precision $3$, the highest possible with two nodes.
+            On $[-1, 1]$, the nodes are $\pm \frac{1}{\sqrt 3}$ and the weights are equal to 1;
+            mapping to $[0, 1]$ by $x = \frac{1 + t}{2}$, we obtain
+            \[
+                x_{1,2} = \frac{1}{2} \mp \frac{1}{2 \sqrt 3}, \qquad w_1 = w_2 = \frac{1}{2}.
+            \]
+            One can also find these values directly:
+            by symmetry, take $w_1 = w_2 = \frac{1}{2}$ and $x_{1,2} = \frac{1}{2} \mp s$;
+            the rule is then exact for $1$ and for odd powers of $x - \frac{1}{2}$,
+            and exactness for $(x - \frac{1}{2})^2$ requires $s^2 = \int_{0}^{1} (x - \frac{1}{2})^2 \, \d x = \frac{1}{12}$.
+            The rule is not exact for $(x - \frac{1}{2})^4$, so the degree of precision is 3.
+    \end{enumerate}
+\end{solution}
+
+\begin{question}
+    [Iterative method for linear systems, \textbf{10 marks}]
+    Assume that $\mat A \in \real^{n \times n}$ is a \emph{symmetric positive definite} matrix and that $\vect b \in \real^n$.
+    We wish to solve the linear system
+    \begin{equation}
+        \label{eq:linear_system}
+        \mat A \vect x = \vect b.
+    \end{equation}
+    To this end we consider an iterative method where each iteration is of the form
+    \begin{equation}
+        \label{eq:iterative_scheme}
+        \mat M \vect x_{k+1} = \mat N \vect x_k + \vect b.
+    \end{equation}
+    Here $\mat A = \mat M - \mat N$ is a splitting of~$\mat A$ such that $\mat M$ is nonsingular,
+    and $\vect x_k \in \real^n$ denotes the $k$-th iterate of the numerical scheme.
+
+    \begin{enumerate}
+        \itemsep0pt
+        \item
+            \mymarks{3}
+            Let $\vect e_k := \vect x_k - \vect x_*$,
+            where $\vect x_*$ is the exact solution to~\eqref{eq:linear_system}.
+            Prove that
+            \[
+                \forall k \in \nat, \qquad
+                \vect e_{k+1} = \mat M^{-1} \mat N \vect e_k.
+            \]
+
+        \item
+            \mymarks{2}
+            We denote by $\norm{\placeholder}_{\mat A}$ the vector norm
+            \begin{equation}
+                \norm{\vect x}_{\mat A} := \sqrt{\vect x^\t \mat A \vect x},
+            \end{equation}
+            and we use the same notation for the induced matrix norm.
+            Prove that
+            \begin{equation}
+                \label{eq:inequality_interpolation}
+                \forall k \in \nat, \qquad
+                \norm{\vect e_k}_{\mat A} \leq L^k \norm{\vect e_0}_{\mat A},
+                \qquad L := \norm{\mat M^{-1} \mat N}_{\mat A}.
+            \end{equation}
+
+        \item
+            \mymark
+            Is the condition~$\norm{\mat M^{-1} \mat N}_{\mat A} < 1$ sufficient to ensure convergence for all~$\vect x_0$?
+
+        \item
+            *\mymarks{3}
+            Show that
+            \begin{equation}
+                \label{eq:norm}
+                \norm{\mat M^{-1} \mat N \vect x}_{\mat A}^2
+                = \norm{\vect x}_{\mat A}^2 - \vect y^\t (\mat M^\t + \mat N) \vect y,
+                \qquad \vect y :=  \mat M^{-1} \mat A \vect x.
+            \end{equation}
+
+            \textbf{Hint: } Eliminate~$\mat N$ from both sides of the equation by rewriting~$\mat N = \mat M - \mat A$.
+            Then substitute the expression of~$\vect y$ and expand both sides.
+            Remember that a scalar quantity transposed is equal to itself.
+
+        \item
+            \mymark
+            Show that, for the Gauss--Seidel method,
+            i.e.\ when $\mat M = \mat L + \mat D$ contains just the lower triangular and diagonal parts of~$\mat A$,
+            it holds that
+            \begin{equation}
+                \label{eq:gauss_seidel}
+                \mat M^\t + \mat N = \mat D.
+            \end{equation}
+
+        \item
+            \mybonus{2}
+            Deduce from~\eqref{eq:norm} and~\eqref{eq:gauss_seidel} that,
+            for the Gauss--Seidel method,
+            \[
+                \norm{\mat M^{-1} \mat N}_{\mat A} < 1.
+            \]
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item
+            Since $\mat A \vect x_* = \vect b$, the exact solution satisfies $\mat M \vect x_* = \mat N \vect x_* + \vect b$.
+            Subtracting this from~\eqref{eq:iterative_scheme},
+            we obtain $\mat M \vect e_{k+1} = \mat N \vect e_k$,
+            and so $\vect e_{k+1} = \mat M^{-1} \mat N \vect e_k$.
+
+        \item
+            By definition of the induced matrix norm,
+            $\norm{\vect e_{k+1}}_{\mat A} = \norm{\mat M^{-1} \mat N \vect e_k}_{\mat A} \leq L \norm{\vect e_k}_{\mat A}$,
+            and the result follows by induction.
+
+        \item
+            Yes: if $L < 1$, then $\norm{\vect e_k}_{\mat A} \leq L^k \norm{\vect e_0}_{\mat A} \to 0$ for all $\vect x_0$.
+
+        \item
+            Since $\mat N = \mat M - \mat A$, we have
+            $\mat M^{-1} \mat N \vect x = \vect x - \mat M^{-1} \mat A \vect x = \vect x - \vect y$.
+            Therefore, using that $\mat A$ is symmetric,
+            \[
+                \norm{\mat M^{-1} \mat N \vect x}_{\mat A}^2
+                = (\vect x - \vect y)^\t \mat A (\vect x - \vect y)
+                = \norm{\vect x}_{\mat A}^2 - 2 \vect y^\t \mat A \vect x + \vect y^\t \mat A \vect y.
+            \]
+            Since $\mat A \vect x = \mat M \vect y$,
+            and since $\vect y^\t \mat M \vect y = (\vect y^\t \mat M \vect y)^\t = \vect y^\t \mat M^\t \vect y$,
+            it holds that $2 \vect y^\t \mat A \vect x = 2 \vect y^\t \mat M \vect y = \vect y^\t (\mat M + \mat M^\t) \vect y$.
+            Consequently,
+            \[
+                \norm{\mat M^{-1} \mat N \vect x}_{\mat A}^2
+                = \norm{\vect x}_{\mat A}^2 - \vect y^\t (\mat M + \mat M^\t - \mat A) \vect y
+                = \norm{\vect x}_{\mat A}^2 - \vect y^\t (\mat M^\t + \mat N) \vect y.
+            \]
+
+        \item
+            Since $\mat A$ is symmetric, it can be decomposed as $\mat A = \mat L + \mat D + \mat L^\t$,
+            where $\mat L$ is its strictly lower triangular part.
+            For the Gauss--Seidel method, $\mat M = \mat L + \mat D$ and $\mat N = \mat M - \mat A = - \mat L^\t$.
+            Therefore $\mat M^\t + \mat N = \mat L^\t + \mat D - \mat L^\t = \mat D$.
+
+        \item
+            The diagonal entries of $\mat A$ are positive, because $a_{ii} = \vect e_i^\t \mat A \vect e_i > 0$,
+            so $\mat D$ is symmetric positive definite.
+            For $\vect x \neq \vect 0$, the vector $\vect y = \mat M^{-1} \mat A \vect x$ is nonzero,
+            so $\vect y^\t \mat D \vect y > 0$ and, by~\eqref{eq:norm} and~\eqref{eq:gauss_seidel},
+            \[
+                \norm{\mat M^{-1} \mat N \vect x}_{\mat A} < \norm{\vect x}_{\mat A}.
+            \]
+            The function $\vect x \mapsto \norm{\mat M^{-1} \mat N \vect x}_{\mat A}$ is continuous on the compact set $\{\vect x : \norm{\vect x}_{\mat A} = 1\}$,
+            so it attains its maximum there, which is therefore strictly less than 1.
+            Hence $\norm{\mat M^{-1} \mat N}_{\mat A} < 1$.
+    \end{enumerate}
+\end{solution}
+
+\begin{question}
+    [Nonlinear equations, \textbf{10 marks}]
+    We consider the following iterative method for calculating~$\sqrt[3]{2}$:
+    \begin{equation}
+        \label{eq:iteration}
+        x_{k+1} = F(x_k) :=  \omega x_k + (1 - \omega) \frac{2}{x_k^2},
+    \end{equation}
+    with $\omega \in (0, 1)$ a fixed parameter.
+    \begin{enumerate}
+        \item
+            \mymark
+            Show that $x_* := \sqrt[3]{2}$ is a fixed point of the iteration~\eqref{eq:iteration}.
+
+        \item
+            \mymarks{2}
+            Write down in pseudocode a computer program based on the iteration~\eqref{eq:iteration} for calculating~$\sqrt[3]{2}$.
+            Use an appropriate stopping criterion that does not require to know the value of~$\sqrt[3]{2}$.
+
+        \item
+            \mymarks{2}
+            Prove that if~$\omega \in \left(\frac{1}{3}, 1\right)$,
+            then~$x_*$ is locally exponentially stable.
+            You may take for granted~\cref{proposition:local_convergence} at the end of this document.
+
+        \item
+            \mymark
+            Do you expect faster convergence of~\eqref{eq:iteration} with $\omega = \frac{1}{2}$ or with $\omega = \frac{2}{3}$?
+
+        \item
+            \mymarks{2}
+            % Write down, in the form
+            % \[
+            %     x_{k+1} = \dots
+            % \]
+            Show that, in the particular case where $\omega = \frac{2}{3}$,
+            the iterative scheme~\eqref{eq:iteration} coincides with the Newton--Raphson method applied to
+            the nonlinear equation
+            \begin{equation}
+                \label{eq:nonlinear_equation}
+                f(x) = 0,
+            \end{equation}
+            for an appropriate function $f \colon \real \to \real$.
+            % Write explicitly the definition of~$f(x)$.
+
+        \item
+            \mymarks{2}
+            Illustrate graphically a few iterations of the Newton--Raphson method for solving~\eqref{eq:nonlinear_equation} when starting from~$x_0 = 2$.
+            You may either create your own figure or write on \cref{fig:nr} at the end of this document.
+
+        \item
+            *\mybonus{2}
+            Prove~\cref{proposition:local_convergence} in the appendix.
+            More precisely, show that the assumptions of the proposition imply that there is $\delta > 0$ and $L < 1$ such that the following local Lipschitz condition is satisfied:
+            \begin{equation}
+                \label{eq:local_lipschitz}
+                \forall x \in [x_* - \delta, x_* + \delta],
+                \qquad
+                \lvert F(x) - F(x_*) \rvert \leq L \abs{x - x_*}.
+            \end{equation}
+            For completeness, one should then show that~\eqref{eq:local_lipschitz} is sufficient to guarantee local exponential stability,
+            but this is taken for granted here; you do not need to prove this.
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item
+            Since $x_*^3 = 2$, it holds that $\frac{2}{x_*^2} = x_*$,
+            and so $F(x_*) = \omega x_* + (1 - \omega) x_* = x_*$.
+
+        \item
+            \begin{algorithmic}[1]
+                \State Choose $\omega \in (0, 1)$, $x_0 > 0$, a tolerance $\varepsilon > 0$ and a maximum number of iterations $K$.
+                \For{$k \in \{0, 1, \dotsc, K-1\}$}
+                    \State $x_{k+1} \gets \omega x_k + (1 - \omega) \frac{2}{x_k^2}$
+                    \If{$\lvert x_{k+1} - x_k \rvert < \varepsilon$}
+                        \State \Return $x_{k+1}$
+                    \EndIf
+                \EndFor
+            \end{algorithmic}
+            (An alternative stopping criterion is $\lvert x_{k+1}^3 - 2 \rvert < \varepsilon$.)
+
+        \item
+            For $\omega \in (0, 1)$, the function $F$ maps $(0, \infty)$ to $(0, \infty)$ and is continuously differentiable, with
+            $F'(x) = \omega - 4 (1 - \omega) x^{-3}$.
+            Therefore $F'(x_*) = \omega - 2 (1 - \omega) = 3 \omega - 2$,
+            and $\lvert F'(x_*) \rvert < 1$ if and only if $\omega \in \left(\frac{1}{3}, 1\right)$.
+            By~\cref{proposition:local_convergence},
+            $x_*$ is locally exponentially stable for these values of~$\omega$.
+
+        \item
+            For $\omega = \frac{1}{2}$, we have $F'(x_*) = -\frac{1}{2}$,
+            and the convergence is linear: the error is roughly halved at each iteration.
+            For $\omega = \frac{2}{3}$, we have $F'(x_*) = 0$, and the convergence is superlinear (in fact quadratic).
+            We therefore expect faster convergence for $\omega = \frac{2}{3}$.
+
+        \item
+            For $f(x) = x^3 - 2$, the Newton--Raphson method reads
+            \[
+                x_{k+1} = x_k - \frac{x_k^3 - 2}{3 x_k^2} = \frac{2}{3} x_k + \frac{1}{3} \times \frac{2}{x_k^2},
+            \]
+            which is~\eqref{eq:iteration} with $\omega = \frac{2}{3}$.
+
+        \item
+            $x_{k+1}$ is the intersection with the $x$-axis of the tangent to the graph of $f$ at $\bigl(x_k, f(x_k)\bigr)$.
+            Starting from $x_0 = 2$, we obtain $x_1 = 1.5$, $x_2 \approx 1.2963$, $x_3 \approx 1.2609$, and $x_* \approx 1.2599$:
+            \begin{center}
+                \begin{tikzpicture}
+                    \begin{axis}[
+                            width=.75\textwidth, height=.45\textwidth,
+                            xmin=0, xmax=2.1, ymin=-2, ymax=7,
+                            xlabel=$x$, legend pos=north west,
+                            legend style={font=\footnotesize},
+                            grid=major,
+                        ]
+                        \addplot[domain=0:2.1, samples=100, thick, blue] {x^3 - 2};
+                        \addlegendentry{$f(x) = x^3 - 2$}
+                        \addplot[red, mark=*, mark size=1pt] coordinates {
+                            (2, 6) (1.5, 0) (1.5, 1.375) (1.2963, 0) (1.2963, 0.1783) (1.2609, 0)
+                        };
+                        \addlegendentry{Newton--Raphson}
+                        \node[below] at (axis cs:2, 0) {$x_0$};
+                        \node[below] at (axis cs:1.5, 0) {$x_1$};
+                        \node[below left] at (axis cs:1.2963, 0) {$x_2$};
+                        \draw[dashed] (axis cs:2, 0) -- (axis cs:2, 6);
+                    \end{axis}
+                \end{tikzpicture}
+            \end{center}
+
+        \item
+            Let $L = \frac{1 + \lvert F'(x_*) \rvert}{2} < 1$.
+            Since $F'$ is continuous and $\lvert F'(x_*) \rvert < L$,
+            there exists $\delta \in (0, x_*)$ such that $\lvert F'(x) \rvert \leq L$ for all $x \in [x_* - \delta, x_* + \delta]$.
+            For $x$ in this interval, the mean value theorem gives $\xi$ between $x$ and $x_*$ such that
+            \[
+                \lvert F(x) - F(x_*) \rvert = \lvert F'(\xi) \rvert \lvert x - x_* \rvert \leq L \lvert x - x_* \rvert.
+            \]
+    \end{enumerate}
+\end{solution}
+
+\begin{question}
+    [Iterative methods for eigenvalue problems, \textbf{10 marks}]
+    Let $\norm{\placeholder}$ denote both the Euclidean norm on vectors and the induced matrix norm.
+    Assume that~$\mat A \in \real^{n \times n}$ is symmetric and nonsingular,
+    and that all the eigenvalues of~$\mat A$ have different moduli:
+    \[
+        \lvert \lambda_1 \rvert
+        >
+        \lvert \lambda_2 \rvert
+        >
+        \dots
+        >
+        \lvert \lambda_n \rvert.
+    \]
+
+    \begin{enumerate}
+        \item
+            \mymarks{5}
+            Describe with words and pseudocode a simple numerical method for calculating the eigenvalue of $\mat A$ of smallest modulus
+            as well as the corresponding eigenvector.
+
+        \item
+            \mymarks{2}
+            Suppose that we have calculated the smallest eigenvalue in modulus $\lambda_n$,
+            as well as the associated normalized eigenvector~$\vect v_n$.
+            We let
+            \[
+                \mat B := \mat A^{-1} - \frac{1}{\lambda_n} \vect v_n \vect v_n^\t.
+            \]
+            % Write down an expression for the eigenvalues of~$\mat B$ in terms of the eigenvalues of~$\mat A$.
+            If we apply the power iteration to this matrix,
+            what convergence can we expect?
+            Justify your answer.
+
+        \item
+            *\mymarks{3}
+            The aim of this part is to provide an answer to the following question:
+            given an approximate eigenpair $(\widehat {\vect v}, \widehat \lambda)$,
+            what is the smallest perturbation~$\mat E$ that we need to apply to $\mat A$ in order to guarantee that
+            $(\widehat {\vect v}, \widehat \lambda)$ is an exact eigenpair, i.e.\ that
+            \[
+                (\mat A + \mat E) \widehat {\vect v} = \widehat \lambda \widehat {\vect v} \,?
+            \]
+            Assume that $\widehat {\vect v}$ is normalized and
+            let $\mathcal E = \Bigl\{\mat E \in \complex^{n \times n}: (\mat A + \mat E) \widehat {\vect v} = \widehat \lambda \widehat {\vect v} \Bigr\}$.
+            Prove that
+            \begin{equation}
+                \label{eq:kahan_parlett_jiang}
+                \min_{\mat E \in \mathcal E} \norm{\mat E} = \norm{\vect r}, \qquad \vect r := \mat A \widehat {\vect v} - \widehat \lambda \widehat {\vect v}.
+            \end{equation}
+            \textbf{Hint:} You may find it useful to proceed as follows:
+            \begin{itemize}
+                \item
+                    Show first that $\mat E \in \mathcal E$ if and only if $\mat E \widehat {\vect v} = - \vect r$.
+
+                \item
+                    Deduce from the previous item that
+                    \[
+                        \forall \mat E \in \mathcal E, \qquad
+                        \norm{\mat E} \geq \norm{\vect r}.
+                    \]
+
+                \item
+                    Find a rank one matrix $\mat E_* \in \mathcal E$ such that
+                    \(
+                    \norm{\mat E_*} = \norm{\vect r},
+                    \)
+                    and then conclude.
+                    Recall that any rank 1 matrix can be written in the form $\mat E_* = \vect u \vect w^*$,
+                    with norm $\norm{\vect u} \norm{\vect w}$.
+            \end{itemize}
+
+        \item
+            \mybonus{2}
+            Suppose that we have calculated~$\lambda_n$ and $\lambda_{n-1}$ together with the associated normalized eigenvectors.
+            Propose a method for calculating the third smallest eigenvalue in modulus, i.e.\ $\lambda_{n-2}$.
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    Since $\mat A$ is symmetric, it has an orthonormal basis of eigenvectors $\vect v_1, \dotsc, \vect v_n$, with $\mat A \vect v_i = \lambda_i \vect v_i$.
+    \begin{enumerate}
+        \item
+            We can use the \emph{inverse iteration}, i.e.\ the power iteration applied to $\mat A^{-1}$.
+            The eigenvalues of $\mat A^{-1}$ are $\lambda_i^{-1}$, with the same eigenvectors,
+            and the eigenvalue of largest modulus is $\lambda_n^{-1}$.
+            In practice, we do not compute $\mat A^{-1}$:
+            we solve a linear system at each iteration,
+            for example using an LU (or Cholesky, if $\mat A$ is positive definite) decomposition of $\mat A$ computed once and for all.
+            \begin{algorithmic}[1]
+                \State Choose $\vect x_0$ with $\norm{\vect x_0} = 1$
+                \For{$k \in \{0, 1, \dotsc\}$}
+                    \State Solve $\mat A \vect y = \vect x_k$
+                    \State $\vect x_{k+1} \gets \vect y / \norm{\vect y}$
+                    \State $\lambda^{(k+1)} \gets \vect x_{k+1}^\t \mat A \vect x_{k+1}$ \Comment{Rayleigh quotient}
+                \EndFor
+            \end{algorithmic}
+            If $\vect v_n^\t \vect x_0 \neq 0$,
+            the iterate $\vect x_k$ converges (up to sign) to $\pm \vect v_n$ and $\lambda^{(k)}$ converges to $\lambda_n$,
+            with an error of order $\bigl\lvert \lambda_n / \lambda_{n-1} \bigr\rvert^k$ for the eigenvector.
+            A stopping criterion can be based on the residual $\norm{\mat A \vect x_k - \lambda^{(k)} \vect x_k}$.
+
+        \item
+            Since the eigenvectors are orthonormal,
+            $\mat B \vect v_n = \lambda_n^{-1} \vect v_n - \lambda_n^{-1} \vect v_n = 0$,
+            and $\mat B \vect v_i = \lambda_i^{-1} \vect v_i$ for $i < n$.
+            The eigenvalue of $\mat B$ of largest modulus is therefore $\lambda_{n-1}^{-1}$,
+            and the second largest in modulus is $\lambda_{n-2}^{-1}$.
+            Therefore, if $\vect v_{n-1}^\t \vect x_0 \neq 0$,
+            the power iteration applied to $\mat B$ converges to $\pm \vect v_{n-1}$ (and the Rayleigh quotient to $\lambda_{n-1}^{-1}$),
+            with an error of order $\bigl\lvert \lambda_{n-1} / \lambda_{n-2} \bigr\rvert^k$.
+
+        \item
+            \begin{itemize}
+                \item
+                    By definition, $\mat E \in \mathcal E$ if and only if
+                    $\mat E \widehat {\vect v} = \widehat \lambda \widehat {\vect v} - \mat A \widehat{\vect v} = - \vect r$.
+
+                \item
+                    If $\mat E \in \mathcal E$, then
+                    $\norm{\vect r} = \norm{\mat E \widehat {\vect v}} \leq \norm{\mat E} \norm{\widehat {\vect v}} = \norm{\mat E}$.
+
+                \item
+                    Let $\mat E_* = - \vect r \widehat {\vect v}^*$.
+                    Then $\mat E_* \widehat {\vect v} = - \vect r (\widehat {\vect v}^* \widehat {\vect v}) = - \vect r$, so $\mat E_* \in \mathcal E$,
+                    and $\norm{\mat E_*} = \norm{\vect r} \norm{\widehat {\vect v}} = \norm{\vect r}$.
+            \end{itemize}
+            The minimum in~\eqref{eq:kahan_parlett_jiang} is therefore attained at $\mat E_*$ and equal to $\norm{\vect r}$.
+
+        \item
+            We can use deflation again,
+            and apply the power iteration to the matrix
+            \[
+                \mat C = \mat A^{-1} - \frac{1}{\lambda_n} \vect v_n \vect v_n^\t - \frac{1}{\lambda_{n-1}} \vect v_{n-1} \vect v_{n-1}^\t,
+            \]
+            whose eigenvalues are $0$ (twice) and $\lambda_i^{-1}$ for $i \leq n-2$.
+            The eigenvalue of largest modulus is $\lambda_{n-2}^{-1}$.
+            Alternatively, we can apply the power iteration to $\mat A^{-1}$ while orthogonalizing the iterates against $\vect v_n$ and $\vect v_{n-1}$ at each step.
+    \end{enumerate}
+\end{solution}
+
+\section*{Auxiliary results}
+\begin{proposition}
+    \label{proposition:interpolation_error}
+    Assume that~$f\colon [a, b] \to \real$ is a function in $C^{2}([a, b])$ and let $\widehat f$ denote
+    the interpolation of~$f$ at two distinct interpolation nodes~$y_1, y_2$.
+    Then there exists~$\xi\colon [a, b] \to [a, b]$ such that
+    \[
+        \forall y \in [a, b], \qquad
+        f(y) - \widehat f(y) = \frac{f''\bigl(\xi(y)\bigr)}{2} (y-y_1) (y - y_2).
+    \]
+\end{proposition}
+
+\begin{proposition}
+    \label{proposition:local_convergence}
+    Assume that $F\colon (0, \infty) \to (0, \infty)$ is continuously differentiable,
+    and suppose that~$x_* \in (0, \infty)$ is a fixed point of the iteration
+    \(
+        x_{k+1} = F(x_k).
+    \)
+    If
+    \[
+        \abs{F'(x_*)} < 1,
+    \]
+    then the fixed point $x_*$ is locally exponentially stable.
+\end{proposition}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth]{newton-raphson.pdf}
+    \caption{You can use this figure to illustrate the Newton--Raphson method.}%
+    \label{fig:nr}
+\end{figure}
+
+\end{document}

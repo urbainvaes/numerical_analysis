@@ -1,0 +1,666 @@
+\documentclass[10pt]{article}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage[newfloat]{minted}
+\usepackage{algpseudocode}
+\usepackage{algorithm}
+\usepackage[margin=1.2in]{geometry}
+\usepackage{amsmath,amsthm}
+\usepackage{mathtools}
+\usepackage{enumitem}
+\usepackage[colorlinks=true]{hyperref}
+\usepackage[capitalize,nameinlink]{cleveref}
+\usepackage{amssymb}
+\setlist[enumerate]{font=\bfseries}
+\theoremstyle{definition}
+\newtheorem{question}{Question}
+\theoremstyle{remark}
+\input{../../macros.tex}
+% \usepackage{tikz-cd}
+% \usetikzlibrary{graphs,graphdrawing}
+% \usetikzlibrary{backgrounds}
+
+\theoremstyle{plain}% default
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\crefname{figure}{Figure}{Figures}
+
+\usepackage{mdframed}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\theoremstyle{remark}
+\newtheorem*{protosolution}{Solution}
+\definecolor{lightgreen}{HTML}{f1faf8}
+\newenvironment{solutionframe}
+{%
+    \begin{mdframed}[
+        leftmargin=1cm,
+        skipabove=.3cm,
+        linecolor=blue,
+        backgroundcolor=lightgreen,
+        linewidth=0pt,
+        innerleftmargin=.5em,
+        innerrightmargin=.5em,
+        innertopmargin=.3em,
+        innerbottommargin=.6em,
+    ]
+}
+{
+    \end{mdframed}
+}
+\newenvironment{solution}
+{\pushQED{\qed}\renewcommand{\qedsymbol}{$\triangle$}
+\begin{solutionframe}\small \begin{protosolution}}
+{\popQED\end{protosolution}\end{solutionframe}}
+
+\begin{document}
+
+\title{Numerical Analysis: Final Exam \\
+\small{(\textbf{50 marks}, only the 4 best questions count)} \\ Solutions}
+\author{Urbain Vaes}
+\date{December 2024}
+\maketitle
+
+\begin{question}
+    [Floating point arithmetic, \textbf{10 marks}]
+    $~$
+    \begin{enumerate}
+        \item
+            \textbf{(T/F)}
+            Let $(\placeholder)_2$ denote base 2 representation.
+            It holds that
+            \[
+                3 \times (0.0101)_2 = (0.1111)_2.
+            \]
+
+        \item
+            \textbf{(T/F)}
+            Does the following equality hold? Explain your reasoning.
+            \[
+                (0.\overline{011})_2 = \frac{3}{4}.
+            \]
+
+        \item
+            \textbf{(T/F)}
+            In Julia, \julia{Float64(x) == Float32(x)} is \julia{true} if \julia{x} is a rational number.
+
+        \item
+            \textbf{(T/F)}
+            The value of the machine epsilon for the double precision format is the same in Julia and Python.
+
+        \item
+            \textbf{(T/F)}
+            The spacing (in absolute value) between successive double-precision (\julia{Float64}) floating point numbers is equal to the machine epsilon.
+
+        \item
+            \textbf{(T/F)}
+            All the natural numbers can be represented exactly in the double precision floating point format~\julia{Float64}.
+
+        \item
+            \textbf{(T/F)}
+            Machine addition in the \julia{Float64} format is associative but not commutative.
+
+        \item
+            \textbf{(T/F)}
+            In Julia, let \julia{f(x) = (x == x/100.0) ? x : f(x/100.0)}.
+            Then \julia{f(a)} returns~\julia{0.0} for all finite number \julia{a} representable in the \julia{Float64} format.
+
+        \item
+            \mymark
+             In Julia \julia{exp(eps()) == 1 + eps()} evaluates to \julia{true}.
+             Explain briefly why.
+
+        \item
+            \mymark
+             In Julia \julia{sqrt(1 + eps()) == 1 + eps()} evaluates to \julia{false}.
+             Explain briefly why.
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    Below, $\varepsilon = 2^{-52}$ denotes the machine epsilon for \julia{Float64}.
+    \begin{enumerate}
+        \item \textbf{True}:
+            $3 \times (0.0101)_2 = 3 \times \frac{5}{16} = \frac{15}{16} = (0.1111)_2$.
+
+        \item \textbf{False}:
+            if $x = (0.\overline{011})_2$, then $2^3 x = (11)_2 + x = 3 + x$,
+            so $x = \frac{3}{7} \neq \frac{3}{4}$.
+
+        \item \textbf{False}:
+            for example, $\frac{1}{3}$ is not representable exactly in either format,
+            and its approximations in single and double precision differ,
+            so \julia{Float64(1/3) == Float32(1/3)} evaluates to \julia{false}.
+
+        \item \textbf{True}:
+            both languages use the IEEE~754 double precision format,
+            for which the machine epsilon is $2^{-52} \approx 2.2 \times 10^{-16}$.
+
+        \item \textbf{False}:
+            the spacing between successive \julia{Float64} numbers in $[2^e, 2^{e+1})$ is $2^e \varepsilon$,
+            so it depends on the magnitude of the numbers.
+
+        \item \textbf{False}:
+            only finitely many numbers are representable.
+            For example, $2^{53} + 1$ is not representable in \julia{Float64}.
+
+        \item \textbf{False}:
+            it is the opposite: machine addition is commutative but not associative.
+            For example, $(1 \madd \varepsilon/2) \madd \varepsilon/2 = 1$,
+            whereas $1 \madd (\varepsilon/2 \madd \varepsilon/2) = 1 + \varepsilon$.
+
+        \item \textbf{True}:
+            the condition \julia{x == x/100.0} holds only if $x = 0$ (or $x = \pm \infty$, which is excluded).
+            Dividing a finite number repeatedly by 100,
+            we obtain a number that underflows to 0 after finitely many steps,
+            at which point the recursion stops.
+            (Strictly speaking, if \julia{a} is negative, the function returns \julia{-0.0}, which compares equal to \julia{0.0}.)
+
+        \item
+            By Taylor's theorem,
+            $\exp(\varepsilon) = 1 + \varepsilon + \frac{\varepsilon^2}{2} + \dotsb$,
+            and $\frac{\varepsilon^2}{2}$ is negligible compared with the spacing $\varepsilon$ between $1 + \varepsilon$ and the next floating point number.
+            Since $\exp(\varepsilon)$ is very close to the floating point number $1 + \varepsilon$,
+            it is rounded to this number.
+
+        \item
+            The number $1 + \varepsilon$ is representable exactly,
+            and $\sqrt{1 + \varepsilon} = 1 + \frac{\varepsilon}{2} - \frac{\varepsilon^2}{8} + \dotsb$.
+            This is slightly smaller than $1 + \frac{\varepsilon}{2}$,
+            the midpoint between $1$ and $1 + \varepsilon$,
+            so the result is rounded to $1 \neq 1 + \varepsilon$.
+    \end{enumerate}
+\end{solution}
+
+\begin{question}
+    [Interpolation, \textbf{10 marks}]
+    $~$
+    \begin{enumerate}
+        \item
+            \textbf{(T/F)}
+            The only polynomial~$p$ of degree at most 3 such that $p(-1) = p(0) = p(1) = 1$ is the
+            constant polynomial~$p(x) = 1$.
+
+        \item
+            \textbf{(T/F)}
+            In polynomial interpolation, using Chebyshev nodes can help reduce the interpolation error compared to using equidistant nodes.
+
+        \item
+            \textbf{(2 marks)}
+            Let $S(n) = \sum_{i=1}^{n} i$.
+            Given that $S(n)$ is a quadratic polynomial,
+            calculate the expression of~$S(n)$ by interpolation.
+            Include the details of your calculation.
+
+        \item
+            \textbf{(T/F)}
+            Given $x_0 < x_1 < x_2$
+            and $y_0, y_1, y_2 \in \mathbb R$,
+            the unique polynomial passing through these data points is given by
+            \begin{align*}
+                p(x) &=
+                \frac{(x - x_1) (x-x_2)}{(x_0 - x_1) (x_0 - x_2)} y_0
+                + \frac{(x - x_0) (x-x_2) }{(x_1 - x_0) (x_1 - x_2)} y_1
+                + \frac{(x - x_0) (x-x_1)}{(x_2 - x_0) (x_2 - x_1)} y_2.
+            \end{align*}
+
+        \item
+            \textbf{(T/F)}
+            Let $f(x) = \exp(5x)$,
+            and for any $n \in \mathbb N$,
+            let $f_n \in \mathcal P_n$ denote the polynomial interpolating~$f$ at~$n+1$ equidistant points $-1 = x_0 < x_1 < \dotsc < x_n = 1$.
+            Then
+            \[
+                \lim_{n \to \infty} \left( \max_{-1 \leqslant x \leqslant 1} \bigl\lvert f(x) - f_n(x) \bigr\rvert \right) = 0.
+            \]
+
+        \item
+            \textbf{(2 marks)}
+            Given $x_0 < \dotsc < x_n$
+            and $y_0, \dotsc, y_n \in \mathbb R$,
+            prove that the constant polynomial $p$ that minimizes
+            the expression $\sum_{i=0}^{n} |y_i - p(x_i)|^2$ is given by
+            \[
+                p(x) = \frac{1}{n+1} \sum_{i=0}^{n} y_i.
+            \]
+
+        \item
+            \textbf{(2 marks)}
+            We wish to find $a, b, c$ such that the function $f(x) := a \cos(x) + b \sin(x) + c$
+            interpolates the data points $(0, 0), (1, 1), (2, 2)$.
+            Complete on paper the following code for calculating $a, b, c$.
+            \begin{minted}{julia}
+   x = [0.0, 1.0, 2.0]
+   y = [0.0, 1.0, 2.0]
+   # Your code below
+            \end{minted}
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item \textbf{False}:
+            for any $c \in \real$, the polynomial $p(x) = 1 + c (x+1) x (x-1)$ has degree at most~3 and satisfies the conditions.
+            The interpolating polynomial is unique only in $\mathcal P_2$.
+
+        \item \textbf{True}:
+            for Chebyshev nodes, the product $\prod_{i=0}^{n} (x - x_i)$ in the interpolation error formula is minimized in the supremum norm,
+            and in particular the Runge phenomenon is avoided.
+
+        \item
+            Since $S$ is a quadratic polynomial,
+            it coincides with its interpolant at three points,
+            for example $S(0) = 0$, $S(1) = 1$ and $S(2) = 3$.
+            Using the Lagrange form,
+            \[
+                S(n) = 0 \times \frac{(n-1)(n-2)}{2} + 1 \times \frac{n(n-2)}{-1} + 3 \times \frac{n(n-1)}{2}
+                = \frac{-2n^2 + 4n + 3n^2 - 3n}{2}
+                = \frac{n(n+1)}{2}.
+            \]
+
+        \item \textbf{True}:
+            this is the Lagrange form of the interpolating polynomial,
+            which is of degree at most 2 and satisfies $p(x_i) = y_i$ for $i \in \{0, 1, 2\}$.
+
+        \item \textbf{True}:
+            for $x \in [-1, 1]$, the interpolation error satisfies
+            \[
+                \lvert f(x) - f_n(x) \rvert
+                = \left\lvert \frac{f^{(n+1)}(\xi)}{(n+1)!} \prod_{i=0}^{n} (x - x_i) \right\rvert
+                \leq \frac{5^{n+1} \e^5}{(n+1)!} 2^{n+1}
+                = \e^5 \frac{10^{n+1}}{(n+1)!} \xrightarrow[n \to \infty]{} 0.
+            \]
+
+        \item
+            Let $J(c) = \sum_{i=0}^{n} \lvert y_i - c \rvert^2$.
+            This is a convex quadratic function of $c$, with $J''(c) = 2(n+1) > 0$,
+            so its minimizer is the unique root of
+            \[
+                J'(c) = - 2 \sum_{i=0}^{n} (y_i - c) = 2(n+1) c - 2 \sum_{i=0}^{n} y_i,
+            \]
+            that is $c = \frac{1}{n+1} \sum_{i=0}^{n} y_i$.
+
+        \item
+            The interpolation conditions $a \cos(x_i) + b \sin(x_i) + c = y_i$ form a linear system for $(a, b, c)$:
+            \begin{minted}{julia}
+   x = [0.0, 1.0, 2.0]
+   y = [0.0, 1.0, 2.0]
+   A = [cos.(x) sin.(x) ones(3)]
+   a, b, c = A \ y  # a = -1, b = 0.642..., c = 1
+            \end{minted}
+    \end{enumerate}
+\end{solution}
+
+\begin{question}
+    [Integration, \textbf{10 marks}]
+    $~$
+    \begin{enumerate}
+        \item
+            \textbf{(T/F)}
+            The degree of precision of the following quadrature rule is 1:
+            \[
+                \int_{-1}^{1} f(x) \, \d x
+                \approx 2 f(0).
+            \]
+
+        \item
+            \textbf{(T/F)}
+            The closed Newton--Cotes rule with $n$ points is exact for all linear polynomials.
+
+        \item
+            \textbf{(T/F)}
+            The degree of precision of the following quadrature rule is 5:
+            \[
+                \int_{-1}^1 f(x) \, \d x \approx 2f(0) + \frac{2}{3} f''(0) + \frac{2}{5} f^{(4)}(0).
+            \]
+
+        \item
+            \textbf{(T/F)}
+            Suppose that $f \in C^{\infty}[a, b]$ and let $I_n[f]$ denote the approximate integral of $f$ using the composite trapezium rule
+            with~$n$ integration points.
+            Then it holds that
+            \[
+                \lim_{n \to \infty} \Bigl\lvert I[f] - I_n[f] \Bigr\rvert = 0, \qquad I[f] := \int_{a}^{b} f(x) \, \d x.
+            \]
+
+        \item
+            \textbf{(T/F)}
+            Suppose that $f \in C^{\infty}[a, b]$ and let $I_n[f]$ denote the approximate integral of $f$ using the composite trapezium rule
+            with~$n$ integration points.
+            Then it holds that
+            \[
+                \lim_{n \to \infty} n^2 \Bigl\lvert I[f] - I_n[f] \Bigr\rvert < \infty.
+            \]
+
+        \item
+            \textbf{(2 marks)}
+            Calculate weights $w_1,w_2$ so that the degree of precision of the following rule is~$1$:
+            \[
+                \int_{-1}^1 f(x) \, \d x = w_1 f(0) + w_2 f(1).
+            \]
+
+        \item
+            \textbf{(2 marks)}
+            Implement the composite trapezium rule with $n$ points:
+            \begin{minted}{julia}
+    function I_approx(f, a, b, n)
+        x = LinRange(a, b, n)
+
+            \end{minted}
+
+        \item
+            \textbf{(1 mark)}
+            The following code implements the midpoint rule with $n$ points, but there is an error.
+            Spot and correct the error.
+            \begin{minted}{julia}
+    function I_approx(f, a, b, n)
+        x = LinRange(a, b, n)
+        h = (b - a) / n
+        return h * sum(f, x .+ h/2)
+    end
+            \end{minted}
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item \textbf{True}:
+            the rule (midpoint rule) is exact for $1$ and $x$,
+            but not for $x^2$, since $2 \times 0 \neq \int_{-1}^{1} x^2 \, \d x = \frac{2}{3}$.
+
+        \item \textbf{True}:
+            the closed Newton--Cotes rule with $n \geq 2$ points is obtained by integrating the interpolating polynomial of degree $n-1$,
+            so it is exact for polynomials of degree at most $n-1$, and in particular for linear polynomials.
+
+        \item \textbf{False}:
+            for $f(x) = x^2$, the rule gives $\frac{2}{3} \times 2 = \frac{4}{3}$,
+            whereas $\int_{-1}^{1} x^2 \, \d x = \frac{2}{3}$.
+            The rule is exact for $1$, $x$ and $x^3$, but not $x^2$,
+            so its degree of precision is 1.
+            (A Taylor expansion shows that the correct coefficients are $\frac{1}{3}$ and $\frac{1}{60}$ instead of $\frac{2}{3}$ and $\frac{2}{5}$.)
+
+        \item \textbf{True}:
+            the error of the composite trapezium rule is bounded by $\frac{(b-a) h^2}{12} \max_{[a, b]} \lvert f'' \rvert$, with $h = \frac{b-a}{n-1}$.
+
+        \item \textbf{True}:
+            by the same error bound, $n^2 \bigl\lvert I[f] - I_n[f] \bigr\rvert$ is bounded uniformly in~$n$.
+            (In fact, it converges to $\frac{(b-a)^2}{12} \lvert f'(b) - f'(a) \rvert$.)
+
+        \item
+            Exactness for $f(x) = 1$ and $f(x) = x$ gives
+            $w_1 + w_2 = 2$ and $w_2 = 0$,
+            so $w_1 = 2$ and $w_2 = 0$.
+            The degree of precision is 1, because the rule is not exact for $x^2$.
+
+        \item
+            \begin{minted}{julia}
+    function I_approx(f, a, b, n)
+        x = LinRange(a, b, n)
+        h = (b - a) / (n - 1)
+        return h * (sum(f, x) - (f(a) + f(b)) / 2)
+    end
+            \end{minted}
+
+        \item
+            The points \julia{x .+ h/2} are not the midpoints of the $n$ cells:
+            \julia{LinRange(a, b, n)} has spacing $\frac{b-a}{n-1}$, not $h$,
+            and the last point $b + \frac{h}{2}$ lies outside the interval.
+            The midpoints are \julia{LinRange(a + h/2, b - h/2, n)}:
+            \begin{minted}{julia}
+    function I_approx(f, a, b, n)
+        h = (b - a) / n
+        x = LinRange(a + h/2, b - h/2, n)
+        return h * sum(f, x)
+    end
+            \end{minted}
+    \end{enumerate}
+\end{solution}
+
+\begin{question}
+    [Iterative method for linear systems, \textbf{10 marks}]
+    Assume that $\mat A \in \real^{n \times n}$ is an \emph{invertible} matrix and that $\vect b \in \real^n$.
+    We wish to solve the linear system
+    \begin{equation}
+        \label{eq:linear_system}
+        \mat A \vect x = \vect b.
+    \end{equation}
+
+    \begin{enumerate}
+        \itemsep0pt
+        \item
+            \mymarks{3}
+            We first consider a basic iterative method where each iteration is of the form
+            \begin{equation}
+                \label{eq:iterative_scheme}
+                \mat M \vect x_{k+1} = \mat N \vect x_k + \vect b.
+            \end{equation}
+            Here $\mat A = \mat M - \mat N$ is a splitting of~$\mat A$ such that $\mat M$ is nonsingular,
+            and $\vect x_k \in \real^n$ denotes the $k$-th iterate of the numerical scheme.
+            Let $\vect e_k := \vect x_k - \vect x_*$,
+            where $\vect x_*$ is the exact solution to~\eqref{eq:linear_system}.
+            Prove that the error satisfies
+            \[
+                \forall k \in \nat, \qquad
+                \vect e_{k+1} = \mat M^{-1} \mat N \vect e_k.
+            \]
+
+        \item
+            \textbf{(T/F)}
+            If $\lVert \mat M^{-1} \mat N \rVert_2 < 1$,
+            then the iterative method~\eqref{eq:iterative_scheme} is convergent.
+
+        \item
+            \textbf{(T/F)}
+            The Gauss--Seidel iterative method
+            is a particular case of~\eqref{eq:iterative_scheme}.
+
+        \item
+            \mymarks{3}
+            Write down on paper a few iterations of the Jacobi method when
+            \[
+                \mat A =
+                \begin{pmatrix}
+                    1 & 2 \\
+                    0 & 1
+                \end{pmatrix},
+                \qquad
+                \vect b
+                =
+                \begin{pmatrix}
+                    1 \\
+                    1
+                \end{pmatrix},
+                \qquad
+                \vect x_0 =
+                \begin{pmatrix}
+                    0 \\
+                    0
+                \end{pmatrix}.
+            \]
+            Is the method convergent?
+
+        \item
+            \mymarks{2}
+            Suppose that~$\mat A$ is lower triangular.
+            Implement the forward substitution algorithm for solving~\eqref{eq:linear_system} in this case.
+            \begin{minted}{julia}
+    A = [1.0 0.0 0.0; 1.0 2.0 0.0; 1.0 2.0 3.0]
+    b = [1.0; 3.0; 6.0]
+            \end{minted}
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item
+            Since $\mat A \vect x_* = \vect b$,
+            the exact solution satisfies $\mat M \vect x_* = \mat N \vect x_* + \vect b$.
+            Subtracting this equation from~\eqref{eq:iterative_scheme},
+            we obtain $\mat M \vect e_{k+1} = \mat N \vect e_k$,
+            and so $\vect e_{k+1} = \mat M^{-1} \mat N \vect e_k$.
+
+        \item \textbf{True}:
+            by the previous item, $\lVert \vect e_k \rVert_2 \leq \lVert \mat M^{-1} \mat N \rVert_2^k \lVert \vect e_0 \rVert_2 \to 0$.
+
+        \item \textbf{True}:
+            it corresponds to $\mat M = \mat D + \mat L$ and $\mat N = - \mat U$,
+            where $\mat D$, $\mat L$ and $\mat U$ are the diagonal, strictly lower triangular and strictly upper triangular parts of~$\mat A$.
+
+        \item
+            For the Jacobi method, $\mat M = \mat D = \mat I$ and $\mat N = \mat I - \mat A$,
+            so the iteration reads
+            \[
+                \vect x_{k+1} =
+                \begin{pmatrix}
+                    0 & -2 \\
+                    0 & 0
+                \end{pmatrix}
+                \vect x_k +
+                \begin{pmatrix}
+                    1 \\ 1
+                \end{pmatrix}.
+            \]
+            Therefore
+            \[
+                \vect x_1 = \begin{pmatrix} 1 \\ 1 \end{pmatrix}, \qquad
+                \vect x_2 = \begin{pmatrix} -1 \\ 1 \end{pmatrix}, \qquad
+                \vect x_3 = \begin{pmatrix} -1 \\ 1 \end{pmatrix}, \qquad \dotsc
+            \]
+            The method converges, and in fact $\vect x_k = \vect x_* = (-1, 1)^\t$ for all $k \geq 2$:
+            the iteration matrix $\mat M^{-1} \mat N$ is nilpotent, with $(\mat M^{-1} \mat N)^2 = 0$,
+            so its spectral radius is 0.
+
+        \item
+            \begin{minted}{julia}
+    function forward_subs(A, b)
+        n = length(b)
+        x = zeros(n)
+        for i in 1:n
+            s = b[i]
+            for j in 1:i-1
+                s -= A[i, j] * x[j]
+            end
+            x[i] = s / A[i, i]
+        end
+        return x
+    end
+    forward_subs(A, b)  # [1.0, 1.0, 1.0]
+            \end{minted}
+    \end{enumerate}
+\end{solution}
+
+\begin{question}
+    [Nonlinear equations, \textbf{10 marks}]
+    We consider the following iterative method for calculating~$\sqrt[3]{2}$:
+    \begin{equation}
+        \label{eq:iteration}
+        x_{k+1} = F(x_k), \qquad F(x) :=  \omega x + (1 - \omega) \frac{2}{x^2},
+    \end{equation}
+    with $\omega \in [0, 1]$ a fixed parameter.
+    \begin{enumerate}
+        \item
+            \mymarks{2}
+            Show that $x_* := \sqrt[3]{2}$ is a fixed point of the iteration~\eqref{eq:iteration}.
+
+        \item
+            \mymarks{4}
+            Write down a Julia program based on the iteration~\eqref{eq:iteration} for calculating~$\sqrt[3]{2}$.
+            Use an appropriate stopping criterion that does not require to know the value of~$\sqrt[3]{2}$.
+
+        \item
+            \textbf{(T/F)}
+            The iterative method~\eqref{eq:iteration} converges to $\sqrt[3]{2}$ for any $\omega \in [0, 1]$.
+
+        \item
+            \textbf{(T/F)}
+            The secant method is usually faster than the Newton--Raphson method.
+
+        \item
+            \textbf{(T/F)}
+            The following iteration converges to $\sqrt[3]{2}$ for all initialization $x_0$:
+            \[
+                x_{k+1} = x_k - \frac{x_k^3 - 2}{10}.
+            \]
+
+        \item
+            \mymark{}
+            Illustrate a few iterations of the Newton--Raphson iteration for finding~$\sqrt[3]{2}$ on the figure provided with the exam,
+            where the function $f(x) = x^3 - 2$ is plotted.
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item
+            Since $x_*^3 = 2$, it holds that $\frac{2}{x_*^2} = x_*$, and so
+            $F(x_*) = \omega x_* + (1 - \omega) x_* = x_*$.
+
+        \item
+            We stop when two successive iterates are sufficiently close:
+            \begin{minted}{julia}
+    function cbrt2(w; x0 = 1.0, tol = 1e-12, maxiter = 1000)
+        F(x) = w * x + (1 - w) * 2 / x^2
+        x = x0
+        for _ in 1:maxiter
+            x_new = F(x)
+            if abs(x_new - x) < tol
+                return x_new
+            end
+            x = x_new
+        end
+        error("No convergence")
+    end
+    cbrt2(2/3)  # 1.2599210498948732
+            \end{minted}
+
+        \item \textbf{False}:
+            $F'(x) = \omega - 4 (1 - \omega) x^{-3}$,
+            so $F'(x_*) = \omega - 2 (1 - \omega) = 3 \omega - 2$.
+            The fixed point is attracting if $\lvert 3\omega - 2 \rvert < 1$, i.e.\ $\omega \in (\frac{1}{3}, 1)$,
+            and repelling if $\omega < \frac{1}{3}$.
+            For example, for $\omega = 0$ the iteration $x_{k+1} = 2/x_k^2$ diverges from $x_*$ unless $x_0 = x_*$.
+            For $\omega = 1$, we have $F(x) = x$ and the iterates do not move.
+            (The choice $\omega = \frac{2}{3}$, for which $F'(x_*) = 0$, corresponds to the Newton--Raphson method for $x^3 - 2$.)
+
+        \item \textbf{False}:
+            the Newton--Raphson method converges quadratically,
+            whereas the order of convergence of the secant method is $\frac{1 + \sqrt 5}{2} \approx 1.62$,
+            so the Newton--Raphson method usually requires fewer iterations.
+            (The secant method does not require the derivative, however,
+            and so each iteration may be cheaper.)
+
+        \item \textbf{False}:
+            for large $\lvert x_0 \rvert$ the iterates diverge.
+            For example, $x_0 = 5$ gives $x_1 = 5 - 12.3 = -7.3$, $x_2 \approx 31.8$, and so on, with $\lvert x_k \rvert \to \infty$.
+
+        \item
+            The iteration reads $x_{k+1} = x_k - \frac{x_k^3 - 2}{3x_k^2}$:
+            $x_{k+1}$ is the intersection with the $x$-axis of the tangent to the graph of $f$ at $\bigl(x_k, f(x_k)\bigr)$.
+            Starting from $x_0 = 2$, we obtain $x_1 = 1.5$, $x_2 \approx 1.2963$, $x_3 \approx 1.2609$, and $x_* \approx 1.2599$:
+            \begin{center}
+                \begin{tikzpicture}
+                    \begin{axis}[
+                            width=.75\textwidth, height=.45\textwidth,
+                            xmin=0, xmax=2.1, ymin=-2, ymax=7,
+                            xlabel=$x$, legend pos=north west,
+                            legend style={font=\footnotesize},
+                            grid=major,
+                        ]
+                        \addplot[domain=0:2.1, samples=100, thick, blue] {x^3 - 2};
+                        \addlegendentry{$f(x) = x^3 - 2$}
+                        \addplot[red, mark=*, mark size=1pt] coordinates {
+                            (2, 6) (1.5, 0) (1.5, 1.375) (1.2963, 0) (1.2963, 0.1783) (1.2609, 0)
+                        };
+                        \addlegendentry{Newton--Raphson}
+                        \node[below] at (axis cs:2, 0) {$x_0$};
+                        \node[below] at (axis cs:1.5, 0) {$x_1$};
+                        \node[below left] at (axis cs:1.2963, 0) {$x_2$};
+                        \draw[dashed] (axis cs:2, 0) -- (axis cs:2, 6);
+                    \end{axis}
+                \end{tikzpicture}
+            \end{center}
+    \end{enumerate}
+\end{solution}
+
+\end{document}

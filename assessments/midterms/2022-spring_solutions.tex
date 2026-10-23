@@ -1,0 +1,346 @@
+\documentclass[11pt]{article}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage[newfloat]{minted}
+\usepackage{algpseudocode}
+\usepackage{algorithm}
+\usepackage[margin=1.2in]{geometry}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{mathtools}
+\theoremstyle{definition}
+\newtheorem{question}{Question}
+\input{../../macros.tex}
+
+\usepackage{mdframed}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\theoremstyle{remark}
+\newtheorem*{protosolution}{Solution}
+\definecolor{lightgreen}{HTML}{f1faf8}
+\newenvironment{solutionframe}
+{%
+    \begin{mdframed}[
+        leftmargin=1cm,
+        skipabove=.3cm,
+        linecolor=blue,
+        backgroundcolor=lightgreen,
+        linewidth=0pt,
+        innerleftmargin=.5em,
+        innerrightmargin=.5em,
+        innertopmargin=.3em,
+        innerbottommargin=.6em,
+    ]
+}
+{
+    \end{mdframed}
+}
+\newenvironment{solution}
+{\pushQED{\qed}\renewcommand{\qedsymbol}{$\triangle$}
+\begin{solutionframe}\small \begin{protosolution}}
+{\popQED\end{protosolution}\end{solutionframe}}
+
+\begin{document}
+
+\title{Numerical Analysis: Practice Midterm (30 marks) \\ Solutions}
+\author{Urbain Vaes}
+\date{March 31, 2022}
+\maketitle
+
+\begin{question}
+    [8 marks]
+    True or false?
+    \begin{enumerate}
+        \item Let $(\placeholder)_2$ denote binary representation.
+            It holds that
+            \(
+                (0.1111)_2 + (0.0001)_2 = 1.
+            \)
+        \item It holds that
+            \(
+                (1000)_2 \times (0.001)_2 = 1.
+            \)
+        \item It holds that
+            \[
+                (0.\overline{1})_3 = \frac{1}{2}.
+            \]
+        \item In base 16, all the natural numbers from 1 to 200 can be represented using 2 digits.
+        \item In Julia, \julia{Float64(.1) == Float32(.1)} evaluates to \julia{true}.
+        \item The spacing (in absolute value) between successive double-precision (\julia{Float64}) floating point numbers is constant.
+        \item It holds that $(0.\overline{10101})_2 = (1.2345)_{10}$.
+        \item Machine addition~$\madd$ is an associative operation.
+            More precisely, given any three double-precision floating point numbers $x$, $y$ and $z$,
+            the following equality holds:
+            \[
+                (x \madd y) \madd z = x \madd (y \madd z).
+            \]
+        \item
+            The machine epsilon is the smallest strictly positive number that can be represented in a floating point format.
+
+        \item
+            Let $\varepsilon$ denote the machine epsilon for the double-precision format.
+            Let also~$\madd$ and~$\mdiv$ denote respectively the machine addition and the machine division operators for the double-precision format.
+            It holds that $1 \madd (\varepsilon \mdiv 64) = 1$ and that $\varepsilon \mdiv 64 \neq 0$.
+
+        \item
+            Assume that $x \in \real$ belongs to the double-precision floating point format (that is,
+            assume that $x \in \floating_{64}$).
+            Then $-x \in \floating_{64}$.
+    \end{enumerate}
+    A correct (resp.~incorrect) answer leads to +1 mark (resp. -1 mark).
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item \textbf{True}:
+            $(0.1111)_2 + (0.0001)_2 = \frac{15}{16} + \frac{1}{16} = 1$.
+
+        \item \textbf{True}:
+            $(1000)_2 = 8$ and $(0.001)_2 = \frac{1}{8}$.
+
+        \item \textbf{True}:
+            $(0.\overline{1})_3 = \sum_{k=1}^{\infty} 3^{-k} = \frac{1/3}{1 - 1/3} = \frac{1}{2}$.
+
+        \item \textbf{True}:
+            with two hexadecimal digits, all the numbers up to $(\mathrm{FF})_{16} = 255$ can be represented.
+
+        \item \textbf{False}:
+            $0.1 = (0.0\overline{0011})_2$ is not exactly representable,
+            and its roundings to single and double precision differ.
+
+        \item \textbf{False}:
+            the spacing between successive numbers in $[2^e, 2^{e+1})$ is $2^{e-52}$, which depends on~$e$.
+
+        \item \textbf{False}:
+            the left-hand side is less than 1, whereas the right-hand side is greater than 1.
+
+        \item \textbf{False}:
+            for example,
+            $(1 \madd \varepsilon/2) \madd \varepsilon/2 = 1$,
+            whereas $1 \madd (\varepsilon/2 \madd \varepsilon/2) = 1 + \varepsilon$.
+
+        \item \textbf{False}:
+            the machine epsilon is the distance between 1 and the next floating point number;
+            much smaller numbers are representable, e.g.\ $2^{-1022}$.
+
+        \item \textbf{True}:
+            $\varepsilon \mdiv 64 = 2^{-58}$ is exactly representable, and in particular nonzero.
+            Since $2^{-58}$ is much smaller than half the spacing $\varepsilon$ between $1$ and the next floating point number,
+            $1 \madd 2^{-58} = 1$.
+
+        \item \textbf{True}:
+            the sign is stored in a separate bit,
+            so the set $\floating_{64}$ is symmetric with respect to~0.
+    \end{enumerate}
+\end{solution}
+
+\begin{question}
+    [8 marks]
+    Assume that $\mat A \in \real^{n \times n}$ is an invertible matrix
+    and that $\vect b \in \real^n$ and~$\vect \beta \in \real^n$ are two nonzero vectors in $\real^n$.
+    We denote by $\vect x$ and $\vect \xi$ the solutions to the linear equations~$\mat A \vect x = \vect b$ and $\mat A \vect \xi = \vect \beta$,
+    respectively.
+    Show that
+    \[
+        \frac{\norm{\vect x - \vect \xi}}{\norm{\vect x}} \leq \norm{\mat A} \norm{\mat A^{-1}} \frac{\norm{\vect b - \vect \beta}}{\norm{\vect b}}.
+    \]
+    Here $\norm{\placeholder}$ denotes both the Euclidean vector norm and the induced matrix norm.
+
+    \noindent \textbf{Bonus question} (1 mark): Let $\kappa := \norm{\mat A} \norm{\mat A^{-1}}$. Prove that $\kappa \geq 1$ .
+\end{question}
+
+\begin{solution}
+    By linearity, $\mat A (\vect x - \vect \xi) = \vect b - \vect \beta$,
+    and so
+    \[
+        \norm{\vect x - \vect \xi} = \norm{\mat A^{-1} (\vect b - \vect \beta)} \leq \norm{\mat A^{-1}} \norm{\vect b - \vect \beta}.
+    \]
+    On the other hand, $\norm{\vect b} = \norm{\mat A \vect x} \leq \norm{\mat A} \norm{\vect x}$,
+    so $\frac{1}{\norm{\vect x}} \leq \frac{\norm{\mat A}}{\norm{\vect b}}$
+    (note that $\vect x \neq \vect 0$ since $\vect b \neq \vect 0$).
+    Multiplying these two inequalities gives the result.
+
+    \emph{Bonus}: since the induced norm of the identity matrix is 1 and the induced norm is submultiplicative,
+    \[
+        1 = \norm{\mat I} = \norm{\mat A \mat A^{-1}} \leq \norm{\mat A} \norm{\mat A^{-1}} = \kappa.
+    \]
+\end{solution}
+
+\begin{question}
+    [8 marks]
+    Let $\mat A \in \real^{n \times n}$ be a symmetric positive definite matrix and let~$\vect b \in \real^{n}$.
+    The steepest descent algorithm for solving $\mat A \vect x = \vect b$ is given hereafter:
+
+    \begin{center}
+    \begin{algorithmic}
+    \State Pick $\varepsilon > 0$ and initial $\vect x$%
+    \State $\vect r \gets \mat A \vect x - \vect b$%
+    \While{$\norm{\vect r} \geq \varepsilon \norm{\vect b}$}
+        \State $\omega \gets \vect r^\t \vect r/\vect r^\t \mat A \vect r$
+        \State $\vect x \gets \vect x - \omega \vect r$
+        \State $\vect r \gets \mat A \vect x - \vect b$
+    \EndWhile
+    \end{algorithmic}
+    \end{center}
+
+    \noindent
+    \begin{itemize}
+        \item
+            Why is this method called the \emph{steepest descent} algorithm? (1 mark)
+
+        \item
+            How many floating point operations does an iteration of this algorithm require? (5~marks)
+
+        \item Are the following statements true of false? (2 marks)
+        \begin{enumerate}
+            \item
+                There exists a unique solution~$\vect x_*$ to the linear system~\( \mat A \vect x = \vect b \).
+
+            \item
+                The iterates converge to $\vect x_*$ in at most $n$ iterations.
+
+            \item
+                We consider the following modification of the algorithm:
+                \begin{center}
+                \begin{algorithmic}
+                \State Pick $\varepsilon > 0$, $\omega > 0$ and initial $\vect x$%
+                \State $\vect r \gets \mat A \vect x - \vect b$%
+                \While{$\norm{\vect r} \geq \varepsilon \norm{\vect b}$}
+                    \State $\vect x \gets \vect x - \omega \vect r$
+                    \State $\vect r \gets \mat A \vect x - \vect b$
+                \EndWhile
+                \end{algorithmic}
+                \end{center}
+                If $\omega$ is sufficiently small, then this algorithm converges.
+
+            \item
+                Here we no longer assume that $\mat A$ is positive definite.
+                Instead, we consider that
+                \[
+                    \mat A =
+                    \begin{pmatrix}
+                        -1 & 0 \\ 0 & -2
+                    \end{pmatrix}.
+                \]
+                In this case, the steepest descent algorithm is convergent for any initial $\vect x$.
+        \end{enumerate}
+    \end{itemize}
+\end{question}
+
+\begin{solution}
+    \begin{itemize}
+        \item
+            Solving $\mat A \vect x = \vect b$ is equivalent to minimizing
+            $f(\vect x) = \frac{1}{2} \vect x^\t \mat A \vect x - \vect b^\t \vect x$,
+            whose gradient is $\nabla f(\vect x) = \mat A \vect x - \vect b = \vect r$.
+            At each iteration, the algorithm moves in the direction $- \vect r$,
+            which is the direction of steepest descent of $f$,
+            and the step $\omega$ is the one that minimizes $f(\vect x - \omega \vect r)$ along this direction.
+
+        \item
+            We count the operations in one iteration of the loop:
+            \begin{itemize}
+                \item $\mat A \vect r$: $n^2$ multiplications and $n(n-1)$ additions, i.e.\ $2n^2 - n$ flops;
+                \item $\vect r^\t \vect r$ and $\vect r^\t (\mat A \vect r)$: $2n - 1$ flops each;
+                \item the division to compute $\omega$: 1 flop;
+                \item $\vect x - \omega \vect r$: $2n$ flops;
+                \item $\mat A \vect x - \vect b$: $2n^2 - n + n = 2n^2$ flops;
+                \item the stopping criterion: $\norm{\vect r}$ requires $2n - 1$ flops and a square root
+                    ($\varepsilon \norm{\vect b}$ can be computed once and for all).
+            \end{itemize}
+            The total is approximately $4n^2 + 7n$ flops per iteration.
+            (The cost can be reduced to $2n^2 + \mathcal O(n)$ by updating the residual as $\vect r \gets \vect r - \omega \mat A \vect r$,
+            reusing the product $\mat A \vect r$.)
+
+        \item
+            \begin{enumerate}
+                \item \textbf{True}:
+                    a symmetric positive definite matrix is invertible.
+
+                \item \textbf{False}:
+                    the steepest descent method does not terminate after finitely many iterations in general;
+                    convergence in at most $n$ iterations (in exact arithmetic) is a property of the conjugate gradient method.
+                    For the steepest descent method, the error decreases geometrically,
+                    with a rate depending on the condition number of $\mat A$.
+
+                \item \textbf{True}:
+                    this is Richardson's method, whose iteration matrix is $\mat I - \omega \mat A$.
+                    Its eigenvalues $1 - \omega \lambda_i$ belong to $(-1, 1)$ if $0 < \omega < \frac{2}{\lambda_{\max}}$,
+                    in which case the method converges.
+
+                \item \textbf{True}:
+                    let $\mat B = - \mat A$, which is symmetric positive definite.
+                    Then $\vect r = \mat A \vect x - \vect b = - (\mat B \vect x + \vect b)$ and
+                    $\omega = - \frac{\vect r^\t \vect r}{\vect r^\t \mat B \vect r}$,
+                    so the update $\vect x - \omega \vect r$ coincides with one iteration of the steepest descent method for the system $\mat B \vect x = - \vect b$,
+                    whose solution is the same as that of $\mat A \vect x = \vect b$.
+                    Since $\mat B$ is symmetric positive definite, the method converges for any initial~$\vect x$.
+            \end{enumerate}
+    \end{itemize}
+\end{solution}
+
+\begin{question}
+    [6 marks]
+    We proved in class the quadratic convergence of the Newton--Raphson method for a smooth function with a simple root.
+    The aim of this exercise is to study the convergence of the method in the case of a function with a double root.
+    To this end, we consider the simple one-dimensional equation
+    \begin{equation}
+        \label{eq:nonlinear_equation}
+        f(x) := (x-1)^2 = 0.
+    \end{equation}
+    \begin{enumerate}
+        \item
+            Write down one iteration of the Newton--Raphson method for~\eqref{eq:nonlinear_equation} in the form:
+            \[
+                x_{k+1} = F(x_k).
+            \]
+
+        \item
+            Let $e_k = x_k - x_*$, where $x_*$ is the exact solution to~\eqref{eq:nonlinear_equation}.
+            Find a recurrence relation for the error and,
+            assuming that the initial guess is $x_0 = 2$,
+            write down an explicit expression for $e_k$.
+
+        \item
+            What is the order of convergence of the method in this case?
+
+        \item
+            \textbf{Bonus question} (1 mark):
+            Repeat the previous exercises for the equation $(x-1)^3 = 0$.
+            What is the order of convergence in this case,
+            and what is the rate of convergence?
+    \end{enumerate}
+\end{question}
+
+\begin{solution}
+    \begin{enumerate}
+        \item
+            Since $f'(x) = 2(x-1)$, the Newton--Raphson iteration reads, for $x_k \neq 1$,
+            \[
+                x_{k+1} = x_k - \frac{(x_k - 1)^2}{2 (x_k - 1)} = x_k - \frac{x_k - 1}{2} = \frac{x_k + 1}{2} =: F(x_k).
+            \]
+
+        \item
+            The exact solution is $x_* = 1$, and
+            $e_{k+1} = x_{k+1} - 1 = \frac{x_k - 1}{2} = \frac{e_k}{2}$.
+            For $x_0 = 2$, we have $e_0 = 1$ and so $e_k = 2^{-k}$.
+
+        \item
+            The convergence is only linear (order 1), with rate $\frac{1}{2}$.
+            The quadratic convergence is lost because the root is not simple.
+
+        \item
+            For $f(x) = (x-1)^3$, we have $f'(x) = 3 (x-1)^2$, and
+            \[
+                x_{k+1} = x_k - \frac{x_k - 1}{3},
+                \qquad
+                e_{k+1} = \frac{2}{3} e_k,
+                \qquad
+                e_k = \left(\frac{2}{3}\right)^k \text{ for } x_0 = 2.
+            \]
+            The convergence is again linear, with rate $\frac{2}{3}$.
+            (More generally, for a root of multiplicity $m$, the rate is $1 - \frac{1}{m}$.)
+    \end{enumerate}
+\end{solution}
+
+\end{document}
