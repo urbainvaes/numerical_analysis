@@ -5,7 +5,7 @@ author: "Urbain Vaes"
 institute: "NYU Paris"
 format:
     revealjs:
-        theme: [default, ../config/custom.scss]
+        theme: [default, ../config/custom.scss, custom.scss]
         width: 1600
         height: 1100
         chalkboard: false
@@ -37,7 +37,7 @@ revealjs-plugins:
 editor:
     render-on-save: true
 
-jupyter: julia-1.10
+jupyter: julia-1.12
 execute:
   freeze: auto
   echo: false
@@ -49,6 +49,7 @@ execute:
 
 ```{julia}
 #| echo: false
+#| output: false
 #| eval: true
 #| code-fold: true
 #| code-line-numbers: false
@@ -57,6 +58,8 @@ import Plots
 using LaTeXStrings, LinearAlgebra
 Plots.default(label=nothing,
               legendfontsize=16,
+              tickfontsize=16,
+              labelfontsize=16,
               background_color=:transparent,
               foreground_color=:black,
               linewidth=2);
@@ -74,9 +77,9 @@ $$
 \mat A \vect x = \vect b,
 $$
 where
-$\mat A \in \complex^{n \times n}$
+$\mat A \in \real^{n \times n}$
 and
-$b \in \complex^n.$
+$b \in \real^n.$
 :::
 
 Two classes of methods:
@@ -153,7 +156,7 @@ and $\frac{\norm{\Delta \vect b}}{\norm{\vect b}}$?
 . . .
 
 Given $p \in [1, \infty]$,
-the $p$-norm of a vector $\vect x \in \complex^n$ is defined as follows:
+the $p$-norm of a vector $\vect x \in \real^n$ is defined as follows:
 $$
     \norm{\vect x}_p :=
     \begin{cases}
@@ -297,13 +300,87 @@ $$
 
 - When $\kappa_p(\mat A) \gg 1$, the system is called **ill-conditioned**.
 :::
-
-
 :::
 
 ::::
 
-#  Direct methods {.smaller}
+## Numerical illustration {.smaller}
+
+Consider the linear system
+$$
+    \mathsf A(α) \mathbf x :=
+    \begin{pmatrix}
+        1 & 1 \\
+        1 & 1 - α
+    \end{pmatrix}
+    \begin{pmatrix}
+        x_1 \\
+        x_2
+    \end{pmatrix} =
+    \begin{pmatrix}
+        π \\
+        π - πα
+    \end{pmatrix} =: \mathbf b(α).
+$$
+
+We plot on the same graph the functions which to $\alpha$ associate ...
+
+- ... the quantity $\kappa_2\bigl(\mathsf A(α)\bigr) \times ε$,
+  where $ε$ is the machine epsilon for the `Float64` format.
+
+- ... the relative error in Euclidean norm, obtained when solving the linear system with the backslash `\` operator.
+
+:::: {.columns}
+
+::: {.column width="47%"}
+```{julia}
+#| echo: true
+#| eval: false
+#| code-fold: false
+#| code-line-numbers: false
+Af(α) = [1. 1.; 1. (1-α)]
+bf(α) = [π; π - π*α]
+
+# Exact solution
+x_exact = [0.; π]
+
+# Range of α
+αs = 10. .^ (-15:.1:-2)
+rel_err(α) = norm(Af(α)\bf(α) - x_exact)/norm(x_exact)
+Plots.plot(αs, cond.(Af.(αs)) * eps(), label=L"κ_2(A) \times ε")
+Plots.plot!(αs, rel_err.(αs), label=L"$ℓ^2$ error")
+Plots.plot!(xscale=:log10, yscale=:log10, xlabel=L"α", bottom_margin=5Plots.mm)
+```
+:::
+
+::: {.column width="2%"}
+:::
+
+::: {.column width="50%"}
+```{julia}
+#| echo: false
+#| eval: true
+#| code-fold: false
+#| code-line-numbers: false
+Af(α) = [1. 1.; 1. (1-α)]
+bf(α) = [π; π - π*α]
+
+# Exact solution
+x_exact = [0.; π]
+
+# Range of α
+αs = 10. .^ (-15:.1:-2)
+rel_err(α) = norm(Af(α)\bf(α) - x_exact)/norm(x_exact)
+Plots.plot(αs, cond.(Af.(αs)) * eps(), label=L"κ_2(A) \times ε")
+Plots.plot!(αs, rel_err.(αs), label=L"$ℓ^2$ error")
+Plots.plot!(xscale=:log10, yscale=:log10, xlabel=L"α", bottom_margin=5Plots.mm)
+Plots.plot!(size=(600, 400))
+```
+:::
+
+::::
+
+# Direct methods {.smaller}
 
 - First calculate the $\mat L \mat U$ decomposition of $\mat A$ with
 
@@ -348,13 +425,12 @@ with $\mat P$ a permutation matrix.
 
 ## LU decomposition by Gaussian elimination {.smaller}
 $$
-\underbrace{
 \begin{pmatrix}
   2 &  1 & -1 \\
  -3 & -1 &  2 \\
  -2 &  1 &  2
 \end{pmatrix}
-}_{\mat A}
+=: \mat A
 $$
 
 . . .
@@ -479,6 +555,41 @@ $~$
 - $\mat L$ and $\mat U$ are [not necessarily sparse]{.red} when $\mat A$ is sparse.
 
 
+## Comparison with some other direct approaches {.smaller}
+
+:::{.callout-note icon=false}
+## [Alternative 1:]{.emph} Calculate $\mat A^{-1}$ by applying row operations to extended matrix $[\mat A | \mat I]$, then set $\mathbf x = \mathsf A^{-1} \mathbf b$
+   * Amounts to solving $\mathsf A \vect x_i = \vect e_i$ for all $i$, then linearly combining solutions;
+
+   * ❌ Less numerically stable (more rounding errors);
+
+   * ❌ Computational cost also $\mathcal O(n^3)$, but with a [larger prefactor]{.alert}.
+:::
+
+. . .
+
+:::{.callout-note icon=false}
+## [Alternative 2:]{.emph} Calculate $\vect x$ by Gaussian elimination on extended matrix $[\mat A | \vect b]$
+
+  * ✔️ Roughly the same computational cost as $\mat L \mat U$ factorization;
+
+  * ❌ Not ideal when solving many systems $\mat A \vect x_i = \vect b_i$ with same matrix.
+:::
+
+. . .
+
+```{julia}
+#| echo: true
+#| eval: true
+#| code-fold: false
+#| code-line-numbers: false
+
+using LinearAlgebra
+A = [1 1 1; 1 2 3; 1 4 9]
+A = factorize(A)
+@show A  # Note that A can still be used as a matrix later!
+```
+
 ## Direct method for symmetric positive definite $\mat A$ {.smaller}
 
 - It is more efficient to calculate the *Cholesky factorization* [$\mat A = \mat C \mat C^*$]{.bleubox} with $\mat C$ lower triangular with positive diagonal elements.
@@ -490,7 +601,7 @@ $~$
 
 :::: {.columns}
 
-::: {.column width="34%" .fragment .fade-up}
+::: {.column width="35%" .fragment .fade-up}
 
 ```{julia}
 #| echo: true
@@ -516,7 +627,7 @@ end
 ```
 :::
 
-::: {.column width="66%" .fragment .fade-up}
+::: {.column width="65%" .fragment .fade-up}
 
 ```{julia}
 #| echo: true
@@ -524,28 +635,23 @@ end
 #| code-fold: true
 #| code-line-numbers: false
 
-using Polynomials
-function generate_defpos_matrix(n)
-    A = rand(n,n)
-    return A'A+I
-end
-
-A = generate_defpos_matrix(2^7) ; C = cholesky(A)
-# println("||A - CC*||_∞ = ", norm(A-C'C, Inf))
+using Polynomials, Statistics
+generate_defpos_matrix(n) = begin A = rand(n,n); A'A + I end
+generate_defpos_matrix(1000) |> cholesky # To force compilation
 
 nb_samples = 10
-mean(x) = sum(x)/length(x)
-Plots.plot(xaxis=:log10, yaxis=:log10, xlabel="n", ylabel="CPU time", legend=:topleft, size=(900,400))
-tf = Float64[] ; tb = Float64[]
-tn = 2 .^(7:10)
+Plots.plot(xaxis=:log10, yaxis=:log10, xlabel="n", ylabel="CPU time", legend=:topleft, size=(900,400),
+           bottom_margin=5Plots.mm, left_margin=5Plots.mm, top_margin=5Plots.mm)
+tf, tb = Float64[], Float64[]
+tn = 2 .^(6:9)
 for n in tn
     A = generate_defpos_matrix(n)
     push!(tf, mean(@elapsed cholesky(A) for _ in 1:nb_samples))
 end
-Pf = fit(log10.(tn),log10.(tf),1) ; af = round(coeffs(Pf)[2]; digits=2)
-Plots.plot!(tn, tf, marker=:o, label="Dense matrix "*latexstring("n^{$(af)}"))
 
-
+Pf = fit(log10.(tn), log10.(tf), 1) ; af = round(coeffs(Pf)[2]; digits=2)
+Plots.plot!(tn, tf, marker=:o, label=L"Dense matrix $n^{%$af}$")
+Plots.xticks!(tn, [L"2^{%$p}" for p in 6:9])
 ```
 :::
 
@@ -564,7 +670,7 @@ $$∀j=1\ldots n\quad c_{jj}=\sqrt{a_{jj}-\sum_{k=\max{(1,j-b)}}^{j-1}\lvert c_{
 
 :::: {.columns}
 
-::: {.column width="34%" .fragment .fade-up}
+::: {.column width="38%" .fragment .fade-up}
 
 ```{julia}
 #| echo: true
@@ -591,7 +697,7 @@ end
 ```
 :::
 
-::: {.column width="66%" .fragment .fade-up}
+::: {.column width="60%" .fragment .fade-up}
 
 ```{julia}
 #| echo: true
@@ -600,28 +706,27 @@ end
 #| code-line-numbers: false
 
 function generate_banded_matrix(n, b)
-    C = [j≤i≤j+b ? rand() : zero(Float64) for i in 1:n, j in 1:n]
+    C = [j≤i≤j+b ? rand() : 0.0 for i in 1:n, j in 1:n]
     return C*C'+I
 end
 
-n = 10 ; b = 4
-A = generate_banded_matrix(n,b)
-C = cholesky_banded(A,b)
-# println("||A - CC*||_∞ = ", norm(A-C'C, Inf))
+b = 4; A = generate_banded_matrix(10, b)
+cholesky_banded(A, b) # To force compilation
 
-nb_samples = 10
-mean(x) = sum(x)/length(x)
-Plots.plot(xaxis=:log10, yaxis=:log10, xlabel="n", ylabel="CPU time", legend=:topleft, size=(900,400))
-tf = Float64[] ; tb = Float64[]
-tn = 2 .^(7:10)
+Plots.plot(xaxis=:log10, yaxis=:log10, xlabel="n", ylabel="CPU time", legend=:topleft, size=(900,400),
+           bottom_margin=5Plots.mm, left_margin=5Plots.mm, top_margin=5Plots.mm)
+tf, tb = Float64[], Float64[]
+tn = 2 .^(6:9)
 for n in tn
     A = generate_banded_matrix(n, b)
     push!(tf, mean(@elapsed cholesky(A) for _ in 1:nb_samples))
     push!(tb, mean(@elapsed cholesky_banded(A,b) for _ in 1:nb_samples))
 end
-Pf = fit(log10.(tn),log10.(tf),1) ; af = round(coeffs(Pf)[2]; digits=2)
-Plots.plot!(tn, tf, marker=:o, label="Dense matrix "*latexstring("n^{$(af)}"))
-ntn = 2 .^(11:12)
+
+Pf = fit(log10.(tn), log10.(tf), 1) ; af = round(coeffs(Pf)[2]; digits=2)
+Plots.plot!(tn, tf, marker=:o, label=L"Dense matrix $n^{%$af}$")
+
+ntn = 2 .^(10:12)
 for n in ntn
     A = generate_banded_matrix(n, b)
     push!(tb, mean(@elapsed cholesky_banded(A,b) for _ in 1:nb_samples))
@@ -629,7 +734,7 @@ end
 append!(tn,ntn)
 Pb = fit(log10.(tn),log10.(tb),1) ; ab = round(coeffs(Pb)[2]; digits=2)
 Plots.plot!(tn, tb, marker=:diamond, label="Banded matrix "*latexstring("n^{$(ab)}"))
-
+Plots.xticks!(ntn, [L"2^{%$p}" for p in 6:12])
 ```
 :::
 
@@ -665,7 +770,9 @@ In contrast, iterative methods
 
 $~$
 
-## A first iterative method
+For simplicity, we consider from now on only the case where $\mathsf A \in \real^{n \times n}$ is [symmetric positive definite]{.alert}.
+
+## A first iterative method {.smaller}
 
 :::{.callout-warning}
 ## Richardson's method
@@ -694,11 +801,11 @@ then it converges towards the solution of
 
 - What is a good stopping criterion?
 
-## Spectral radius and Gelfand's lemma {.smaller}
+## Spectral radius {.smaller}
 
 :::{.callout-note}
 ## Definition
-The spectral radius of $\mat A \in \complex^{n \times n}$ is given by
+The spectral radius of $\mat A \in \real^{n \times n}$ is given by
 $$
 \rho(\mat A) := \max_{\lambda \in \spectrum A} \abs{\lambda}
 $$
@@ -710,20 +817,14 @@ $$
 
 - $\rho(A) \leq \norm{\mat A}$ for any induced matrix norm.
 
-. . .
+- 🔎 Gelfand's formula :
+  For any $\mat A \in \real^{n \times n}$ and any matrix norm $\norm{\cdot}$,
+  $$
+  \lim_{k \to \infty} \norm{\mat A^k}^{1/k} = \rho(\mat A).
+  $$
 
-:::{.callout-note}
-## Theorem: Gelfand's formula
-For any $\mat A \in \complex^{n \times n}$ and any matrix norm $\norm{\cdot}$,
-$$
-\lim_{k \to \infty} \norm{\mat A^k}^{1/k} = \rho(\mat A).
-$$
-:::
-- In particular $\norm{\mat A^k} \to 0$ as $k \to \infty$ iff $\rho(\mat A) < 1$.
 
-- The smaller $\rho(\mat A)$, the faster the convergence.
-
-## Analysis of Richardson's method {.smaller}
+## Analysis of Richardson's method (1/2) {.smaller}
 \begin{align*}
 \vect x^{(k + 1)} = \vect x^{(k)} + \omega (\vect b - \mat A \vect x^{(k)})
 \end{align*}
@@ -732,8 +833,9 @@ $$
 ## Proposition
 The Richardson iteration converges to the real solution for every choice of $\vect x^{(0)}$ if and only if
 \begin{align*}
-\rho(\mat I - \omega \mat A) = \max_{\lambda \in \spectrum A} \abs {1 - \omega \lambda} < 1.
+\lambda := \rho(\mat I - \omega \mat A) = \max_{\lambda \in \spectrum A} \abs {1 - \omega \lambda} < 1.
 \end{align*}
+Furthermore $\| \vect x^{(k)} - \vect x_* \|_2 \leq \lambda^k \| \vect x^{(0)} - \vect x_* \|_2$ for all $k \in \mathbb N$.
 :::
 
 . . .
@@ -750,45 +852,12 @@ Therefore
 $$
 \vect x^{(k)} - \vect x_* = (\mat I - \omega \mat A)^k \left( \vect x^{(0)} - \vect x_* \right)
 $$
-The "only if" part of the statement is clear,
-and the "if" part follows from the equivalence
-$$
-\norm{\mat B^k} \xrightarrow[k \to \infty]{} 0
-\quad \Leftrightarrow \quad \rho(B) < 1.
-$$
+The statement follows by diagonalising the matrix $\mat I - \omega \mat A$.
 :::
 
 **Corollary**: It is necessary for convergence that all the eigenvalues have nonzero real parts of the same sign.
 
-## Analysis of Richardson's method {.smaller}
-
-By Gelfand's formula, for all $\varepsilon > 0$ there is $K \in \nat$ such that
-$$
-\forall k \geq K, \qquad
-\norm{\vect x^{(k)} - \vect x_*} \leq \bigl( \rho(\mat I - \omega \mat A) + \varepsilon \bigr)^k \norm{\vect x^{(0)} - \vect x_*}.
-$$
-
-We consider the particular case where $\mat A \in \real^{n \times n}$ is [symmetric positive definite]{.red}.
-
-. . .
-
-:::{.callout-warning}
-## Remark: link to optimization
-
-When $\mat A$ is Hermitian positive definite,
-the solution to $\mat A \vect x = \vect b$ is the minimizer
-$$
-f(\vect x) = \frac{1}{2} \vect x^\t \mat A \vect x - \vect b^\t \vect x.
-$$
-In this case, Richardson's iteration may be rewritten as
-$$
-\vect x^{(k+1)} = \vect x^{(k)} - \omega \nabla f(\vect x^{(k)}).
-$$
-:::
-
-$~$
-
-. . .
+## Link with optimization {.smaller}
 
 :::{.callout-tip}
 ## Exercise: find $\omega$ that minimizes $\rho(\mat I - \omega \mat A)$
@@ -796,6 +865,24 @@ Simple calculations lead to
 $$
 \omega_* = \frac{2}{\lambda_{\min}(\mat A) + \lambda_{\max}(\mat A)}, \qquad
 \rho(\mat I - \omega_* \mat A) = \frac{\kappa_2(\mat A) - 1}{\kappa_2(\mat A) + 1}
+$$
+:::
+
+$~$
+
+. . .
+
+:::{.callout-note icon=false}
+## Analysis of Richardson's method (2/2) {.smaller}
+
+Since $\mat A$ is assumed symmetric positive definite,
+the solution to $\mat A \vect x = \vect b$ is the minimizer
+$$
+f(\vect x) = \frac{1}{2} \vect x^\t \mat A \vect x - \vect b^\t \vect x.
+$$
+In this case, Richardson's iteration may be rewritten as
+$$
+\vect x^{(k+1)} = \vect x^{(k)} - \omega \nabla f(\vect x^{(k)}).
 $$
 :::
 
@@ -891,7 +978,7 @@ anim = @animate for i in 1:15
     x = xnew
     xnew = x - ω * (A*x - b)
 end
-gif(anim, fps=4)
+gif(anim, fps=4, verbose=false, show_msg=false)
 ```
 
 ## Illustration of Richardson's method: $\omega = .6$ {.smaller}
@@ -927,7 +1014,7 @@ anim = @animate for i in 1:15
     x = xnew
     xnew = x - ω * (A*x - b)
 end
-gif(anim, fps=4)
+gif(anim, fps=4, verbose=false, show_msg=false)
 ```
 
 ## Illustration of Richardson's method: optimal $\omega = .5$ {.smaller}
@@ -963,10 +1050,10 @@ anim = @animate for i in 1:15
     x = xnew
     xnew = x - ω * (A*x - b)
 end
-gif(anim, fps=4)
+gif(anim, fps=4, verbose=false, show_msg=false)
 ```
 
-## More general basic iterative methods {.smaller}
+## 🔎 More general basic iterative methods {.smaller}
 
 Consider the splitting
 $$
@@ -985,10 +1072,13 @@ $$
 
 . . .
 
-:::{.callout-tip}
-## Standard basic iterative methods (here $\mat A = \mat L + \mat D + \mat U$)
-- Richardson's iteration corresponds to the particular splitting
+:::: {.columns}
 
+::: {.column width="40%"}
+:::{.callout-tip}
+## Standard basic iterative methods ($\mat A = \mat L + \mat D + \mat U$)
+
+- Richardson's method corresponds to
 $$
 \mat A = \underbrace{{\color{green}\frac{1}{\omega} \mat I }}_{\mat M} - \underbrace{\left({\color{blue} \frac{1}{\omega} \mat I - \mat A}\right)}_{\mat N}
 $$
@@ -997,14 +1087,17 @@ $$
 
 - Gauss Seidel's iteration: $\mat A = ({\color{green}\mat D + \mat L}) - ({\color{blue}- \mat U})$
 
-- Relaxation method: $\mat A = \left({\color{green}\frac{\mat D}{\omega} + \mat L }\right) - \left({\color{blue}\frac{1 - \omega}{\omega} \mat D - \mat U} \right)$.
-  $~$(Coincides with Gauss-Seidel when $\omega = 1$)
+:::
 :::
 
-## Convergence of general basic iterative method {.smaller}
+::: {.column width="2%"}
+:::
 
-:::{.callout-note}
+::: {.column width="52%"}
+
+:::{.callout-note icon=false}
 ## Proposition: convergence of the splitting method
+
 - The iteration
   $$
   {\color{green}\mat M} \vect x^{(k+1)} = {\color{blue} \mat N} \vect x^{(k)} + \vect b
@@ -1018,9 +1111,15 @@ $$
       \qquad
       \norm{\vect x^{(k)} - \vect x_*} \leq \bigl(\rho({\color{green}\mat M}^{-1} {\color{blue} \mat N}) + \varepsilon\bigr)^k \norm{\vect x^{(0)} - \vect x_*}.
   $$
+
+  **Exercise**: prove this result using Gelfand's formula.
+:::
 :::
 
-. . .
+::::
+
+
+## 🔎 Convergence of general basic iterative method: solution {.smaller}
 
 :::{.callout-tip}
 ## Proof
@@ -1040,12 +1139,12 @@ $$
 The "only if" part of the first item is simple.
 The other claims follow from Gelfand's formula:
 $$
-\forall \mat B \in \complex^{n \times n}, \qquad
+\forall \mat B \in \real^{n \times n}, \qquad
 \lim_{k \to \infty} \norm{\mat B^k}^{1/k} = \rho(\mat B).
 $$
 :::
 
-## Concrete convergence guarantees {.smaller}
+## 🔎 Concrete convergence guarantees {.smaller}
 
 Settings where [$\rho(\mat M^{-1} \mat N) < 1$]{.red} are identified on a case by case basis:
 
@@ -1069,7 +1168,7 @@ $$
 
 ## Improving upon Richardson's iteration {.smaller}
 
-**We suppose again, until the end of this lecture, that $\mat A$ is [symmetric positive definite]{.red}**
+**Recall that, until the end of this lecture, matrix $\mat A$ is assumed [symmetric positive definite]{.red}**
 
 We recall Richardson's iteration:
 \begin{align*}
@@ -1128,15 +1227,14 @@ anim = @animate for i in 1:6
     ω = r'r / (r'A*r)
     xnew = x - ω*r
 end
-gif(anim, fps=4)
+gif(anim, fps=4, verbose=false, show_msg=false)
 ```
 
 ## Further improvement: the [conjugate directions]{.blue} method {.smaller}
 
-First note that
 $$
 f(\vect x)
-= \frac{1}{2} \vect x^\t \mat A \vect x - \vect b^\t \vect x
+:= \frac{1}{2} \vect x^\t \mat A \vect x - \vect b^\t \vect x
 = \frac{1}{2} \norm{\vect x - \vect x_*}_{\mat A}^2 + \text{constant},
 \qquad \norm{\vect y}_{\mat A} := \sqrt{\ip{\vect y, \vect y}_{\mat A}},
 \qquad \ip{\vect x, \vect y}_{\mat A} := \vect x^\t \mat A \vect y.
@@ -1168,12 +1266,13 @@ end
 
 . . .
 
-**Minimization property**: by construction,
+:::{.callout-note icon=false}
+## **Minimization property** (by construction)
 
 - $\vect x^{(k)} - \vect x^{(0)}$ is the $\mat A$-orthogonal projection of $\vect x_* - \vect x^{(0)}$ onto $\Span\{\vect d_0, \dotsc, \vect d_{k-1}\}$.
 
 - Therefore, $\vect x^{(k)}$ minimizes $f(\vect x^{(k)})$ over the [full affine subspace]{.green} $\vect x^{(0)} + \Span\{\vect d_0, \dotsc, \vect d_{k-1}\}$.
-
+:::
 
 ## Conjugate directions: example {.smaller}
 
@@ -1263,7 +1362,7 @@ anim = @animate for i in 1:3
         xnew = x - ω*d
     end
 end
-gif(anim, fps=1)
+gif(anim, fps=1, verbose=false, show_msg=false)
 ```
 
 . . .
@@ -1339,5 +1438,6 @@ anim = @animate for i in 1:3
         d = r - β*d
     end
 end
-gif(anim, fps=1)
+gif(anim, fps=1, verbose=false, show_msg=false)
 ```
+

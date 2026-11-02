@@ -1,12 +1,12 @@
 /*-- scss:rules --*/
 
-.reveal div.sourceCode {
-padding: .2em;
-font-size: 1.5em;
-}
+// Classes used in the slide content (shared with the ENPC slides)
+.red { color: red; }
+.blue { color: blue; }
+.green { color: green; }
 
-div {
-  &.callout {
-    font-size: 1.3rem !important;
-  }
+.bleubox {
+  background: #DEE5F1;
+  box-shadow: 0 0 1px #5A71B4;
+  color: #5A71B4;
 }
