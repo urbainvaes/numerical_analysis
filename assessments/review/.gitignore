@@ -1,0 +1,5 @@
+# Grading folders contain student scans and grades: never commit them
+grading/
+review.pyz
+__pycache__/
+.venv/
