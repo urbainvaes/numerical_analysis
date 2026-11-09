@@ -1,0 +1,429 @@
+\documentclass[10pt]{article}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{fontawesome}
+\usepackage{svg}
+\usepackage[newfloat]{minted}
+\usepackage{algpseudocode}
+\usepackage{algorithm}
+\usepackage[margin=1.2in]{geometry}
+\usepackage{amsmath,amsthm,amssymb}
+\usepackage{mathtools}
+\usepackage[colorlinks=true]{hyperref}
+\theoremstyle{definition}
+\newtheorem{question}{{\normalfont \faGears}~Question}
+\newtheorem{compexercise}{{\normalfont \faLaptop}~Implementation exercise}
+\input{../../macros.tex}
+\renewcommand{\mymarks}[1]{\textbf{#1 marks}}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Name: }
+\chead{Midterm exam}
+\rhead{Page \thepage}
+
+\begin{document}
+
+\title{Numerical Analysis: Midterm {\small (\mymarks{50})}}
+\author{Urbain Vaes}
+\date{Fall 11111101010}
+\maketitle
+
+\noindent \emph{You are not required to complete every question. Although the total marks on the exam sum to 65, your midterm grade will be calculated out of 50.}
+\vspace{1cm}
+
+\noindent \textbf{Name:} \rule{10cm}{0.4pt}
+\vspace{1cm}
+
+\begin{center}
+    \renewcommand{\arraystretch}{1.8}
+    \begin{tabular}{|l|l|c|p{2.5cm}|}
+        \hline
+        \textbf{Exercise} & \textbf{Topic} & \textbf{Marks} & \textbf{Score} \\
+        \hline
+        {\faGears}~Question 1 & Floating point arithmetic & 10 & \\
+        {\faLaptop}~Implementation exercise 1 & Julia basics & 5 & \\
+        {\faGears}~Question 2 & Interpolation and approximation & 10 & \\
+        {\faGears}~Question 3 & Interpolation (open-ended) & 5 & \\
+        {\faLaptop}~Implementation exercise 2 & Approximation & 5 & \\
+        {\faGears}~Question 4 & Numerical integration & 10 & \\
+        {\faGears}~Question 5 & Numerical integration (open-ended) & 5 & \\
+        {\faGears}~Question 6 & Numerical integration (open-ended) & 5 & \\
+        {\faLaptop}~Implementation exercise 3 & Numerical integration & 10 & \\
+        \hline
+        \multicolumn{2}{|r|}{\textbf{Total}} & 65 & \\
+        \hline
+        \multicolumn{2}{|r|}{\textbf{Midterm grade} (out of 50)} & 50 & \\
+        \hline
+    \end{tabular}
+\end{center}
+
+\newpage
+
+\begin{question}
+    [Floating point arithmetic, \mymarks{10}]
+    True or false?
+    \begin{enumerate}
+        \item Let $(\placeholder)_2$ denote binary representation.
+            Then
+            \(
+                (0.0111)_2 + (0.1001)_2 = (1.0)_2.
+            \)
+
+        \item
+            Let $\varepsilon_{32}$ denote the machine epsilon for the \julia{Float32} format,
+            i.e.\ \julia{eps(Float32)}.
+            Then the number~4 is representable exactly in this format,
+            and the next representable number is $4 + 4\varepsilon_{32}$.
+
+        \item It holds that
+            \(
+                (100)_2 \times (0.0110)_2 = (11)_2.
+            \)
+
+        \item
+            In Julia, \julia{Float64(.75) == Float32(.75)} evaluates to \julia{true}.
+
+        \item
+            In Julia, the expression \julia{0.1 + 0.2 == 0.3} evaluates to \julia{true}.
+
+        \item
+            It holds that $(0.\overline{011})_2 = \frac{3}{7}$.
+
+        \item
+            Machine multiplication~$\mtimes$ is a \emph{commutative} operation:
+            for any two numbers $x, y \in \floating_{64}$, it holds that $x \mtimes y = y \mtimes x$.
+
+        \item
+            There are exactly as many \julia{Float64} numbers in the interval $[1, 2)$ as in the interval $[2, 4)$.
+
+        \item
+            Let $\varepsilon$ denote the machine epsilon of a binary floating point format.
+            Then the spacing between successive floating point numbers in the interval $\left[\frac{1}{2}, 1\right)$ is equal to $2 \varepsilon$.
+
+        \item
+            In Julia, the expression \julia{1 + eps()/4 == 1} evaluates to \julia{true}.
+
+        \item
+            \textbf{Bonus.}
+            In Julia, the expression \julia{sqrt(1 + 4eps()) == 1 + 2eps()} evaluates to \julia{true}.
+
+            \textit{Explain briefly:}
+            \vspace{1cm}
+
+        \item
+            \textbf{Bonus.}
+            In Julia, the expression \julia{(1 + 2eps()/3) - 1 == 2eps()/3} evaluates to \julia{true}.
+
+            \textit{Explain briefly:}
+            \vspace{1cm}
+    \end{enumerate}
+\end{question}
+
+\newpage
+\begin{compexercise}
+    [Julia basics, \mymarks{5}]
+    Let $f(x) = \e^{-x} \cos(\pi x)$.
+    Write Julia code performing the following tasks, \emph{without using any loop}
+    (comprehensions are allowed).
+    You may assume that the \julia{Plots} library is loaded.
+    \begin{itemize}
+        \item
+            \textbf{Functions.}
+            Define a Julia function \julia{f} that returns $f(x)$ for a number~\julia{x}.
+            \vspace{2.5cm}
+
+        \item
+            \textbf{Broadcasting.}
+            Let \julia{x = LinRange(0, 2, 101)}.
+            Using the function \julia{f}, construct the vector \julia{y} containing the values of~$f$ at the points of~\julia{x}.
+            \vspace{2.5cm}
+
+        \item
+            \textbf{Slicing.}
+            Using \julia{x} and \julia{y},
+            construct the vector of the 100 finite difference approximations
+            $\frac{y_{i+1} - y_i}{x_{i+1} - x_i}$ of the derivative~$f'$.
+            \vspace{2.5cm}
+
+        \item
+            \textbf{Matrices.}
+            Let \julia{z = [0, 0.5, 1.5, 2]}.
+            Construct the matrix $\mat V \in \real^{4 \times 4}$ whose entry on the $i$-th row and $j$-th column is $V_{ij} = z_i^{\,j-1}$.
+            \vspace{2.5cm}
+
+        \item
+            \textbf{Plotting.}
+            Plot on the same graph, over the interval~$[0, 2]$,
+            the function~$f$ and the function $g(x) = \e^{-x}$,
+            ideally with a legend indicating which curve is which.
+            \vspace{2.5cm}
+    \end{itemize}
+\end{compexercise}
+
+\newpage
+\begin{question}
+    [Interpolation and approximation, \mymarks{10}]
+    Are the following statements true or false? Justify your answers.
+    Recall that~$\mathcal P_d$ denotes the set of polynomials of degree at most~$d$.
+
+    \begin{enumerate}
+        \item
+            Assume that $x_0 < x_1 < x_2$ and $y_0, y_1, y_2$ are given real numbers.
+            Then there exists a \emph{unique} polynomial~$p \in \mathcal P_3$ such that
+            \(
+                p(x_i) = y_i
+            \)
+            for all $i \in \{0, 1, 2\}$.
+            Prove or disprove from first principles,
+            i.e.\ without merely invoking a theorem from class.
+
+            \textit{Justification:}
+            \vspace{2cm}
+
+        \item
+            Assume that $x_0 < x_1 < \dotsb < x_n$,
+            and let $\ell_0, \dotsc, \ell_n \in \mathcal P_n$ denote the associated Lagrange basis polynomials,
+            so that $\ell_i(x_j) = 1$ if $i = j$ and $\ell_i(x_j) = 0$ otherwise.
+            Then it holds that
+            \[
+                \forall x \in \real, \qquad
+                \sum_{i=0}^{n} \ell_i(x) = 1 \, .
+            \]
+
+            \textit{Justification:}
+            \vspace{2cm}
+
+        \item
+            Let $p \in \mathcal P_d$ be a polynomial of degree $d \geq 2$,
+            and let $q\colon \real \to \real$ be given by
+            \[
+                q(x) = p(x+2) - 2 p(x+1) + p(x) \, .
+            \]
+            Then it holds that~$q \in \mathcal P_{d-2}$.
+
+            \emph{Hint: it may be useful to express~$q$ using the difference operator $\Delta f(x) \coloneq f(x+1) - f(x)$.}
+
+            \textit{Justification:}
+            \vspace{2cm}
+
+        \item
+            Let $f \in C^{\infty}[a, b]$,
+            and let $f_n$ denote the \emph{piecewise linear} interpolant of~$f$
+            on a uniform mesh of~$[a, b]$ with $n$ cells, of size $h_n = \frac{b-a}{n}$.
+            Then it holds that
+            \[
+                \lim_{n \to \infty} n^2 \left( \max_{x \in [a, b]} \bigl\lvert f(x) - f_n(x) \bigr\rvert \right) = 0 \, .
+            \]
+
+            \textit{Justification:}
+            \vspace{2cm}
+    \end{enumerate}
+\end{question}
+
+\newpage
+\begin{question}
+    [Interpolation, open-ended question, \mymarks{5}]
+    A continuous function $f \colon [a, b] \to \real$ can be approximated
+    either by a single polynomial of degree~$n$ interpolating~$f$ at $n+1$ nodes,
+    or by a piecewise polynomial of fixed low degree (for example, piecewise linear)
+    interpolating~$f$ on a mesh of $[a, b]$ with $n$ cells.
+    Compare these two approaches.
+    For example, how does the interpolation error behave as $n$ increases in each case,
+    and on which properties of~$f$ and of the nodes does this behavior depend?
+    In which situations would you prefer one approach over the other? \\
+    \emph{Illustrate your answer with examples of your choice, but go beyond merely stating formulas.}
+\end{question}
+
+\newpage
+\begin{compexercise}
+    [Approximation, \mymarks{5}]
+    Write Julia code that computes and plots the polynomial~$p \in \mathcal P_2$
+    that best approximates the following data in the least squares sense,
+    i.e.\ that minimizes
+    \[
+        \sum_{i} \bigl\lvert p(x_i) - y_i \bigr\rvert^2 \, ,
+    \]
+    for the following data:
+    \[
+        \begin{array}{c|cccccc}
+            x_i & 0 & 1 & 2 & 3 & 4 & 5 \\
+            \hline
+            y_i & 1.1 & 1.9 & 5.2 & 9.8 & 17.1 & 26.0
+        \end{array}
+    \]
+    The plot should display both the data points and the graph of the polynomial over an appropriate range.
+    Do not use any other library than the ones already imported.
+
+        \begin{minted}{julia}
+    using LinearAlgebra
+    using Plots
+    # Write your code here
+        \end{minted}
+
+    \vspace{9cm}
+\end{compexercise}
+
+\newpage
+\begin{question}
+    [Numerical integration, \mymarks{10}]
+    Are the following statements true or false?
+    Justify your answers.
+    \begin{enumerate}
+        \item
+            The degree of precision of the following quadrature rule is 2:
+            \[
+                \int_{-1}^{1} u(x) \, \d x \approx \frac{1}{3} u(-1) + \frac{4}{3} u(0) + \frac{1}{3} u(1) \, .
+            \]
+
+            \textit{Justification:}
+            \vspace{3.5cm}
+
+        \item
+            The degree of precision of the following quadrature rule is 5:
+            \[
+                \int_{0}^{1} u(x) \, \d x \approx u\left(\frac{1}{2}\right) + \frac{1}{24} u''\left(\frac{1}{2}\right).
+            \]
+
+            \textit{Justification:}
+            \vspace{3.5cm}
+
+        \item
+            Let $x_1 < \dotsb < x_n$ be distinct nodes in $[-1, 1]$.
+            If the quadrature rule
+            \[
+                \int_{-1}^{1} u(x) \, \d x \approx \sum_{i=1}^{n} w_i \, u(x_i)
+            \]
+            has a degree of precision at least~$n - 1$, then its weights are given by
+            \[
+                w_i = \int_{-1}^{1} \ell_i(x) \, \d x \, ,
+                \qquad
+                \ell_i(x) = \prod_{j \neq i} \frac{x - x_j}{x_i - x_j} \, ,
+                \qquad i = 1, \dotsc, n \, .
+            \]
+
+            \textit{Justification:}
+            \vspace{3.5cm}
+
+        \item
+            Let $x_1, \dotsc, x_n$ and $w_1, \dotsc, w_n$ denote the nodes and weights of the $n$-point Gauss--Legendre rule on~$[-1, 1]$.
+            Then the $n$-point Gauss--Legendre rule on a general interval~$[a, b]$ is given by
+            \[
+                \int_{a}^{b} u(x) \, \d x \approx \sum_{i=1}^{n} w_i \, u\left(a + \frac{b-a}{2} (x_i + 1)\right).
+            \]
+
+            \textit{Justification:}
+            \vspace{3.5cm}
+
+        \item
+            There exist nodes $x_1, x_2 \in [-1, 1]$ and weights $w_1, w_2 \in \real$ such that the following quadrature rule has a degree of precision equal to~4:
+            \[
+                \int_{-1}^{1} u(x) \, \d x \approx w_1 u(x_1) + w_2 u(x_2) \, .
+            \]
+
+            \textit{Justification:}
+            \vspace{3.5cm}
+    \end{enumerate}
+\end{question}
+
+\newpage
+\begin{question}
+    [Numerical integration, open-ended question, \mymarks{5}]
+    Composite quadrature rules are obtained by partitioning the integration interval into~$N$ cells of size~$h$
+    and applying a simple quadrature rule within each cell.
+    Discuss how the error of a composite rule behaves as $h \to 0$,
+    and how this behavior is related to the degree of precision of the underlying simple rule. \\
+    \emph{Illustrate your answer with Simpson's rule, considering both the simple rule and its composite version,
+    but go beyond merely stating formulas.}
+\end{question}
+
+\newpage
+\begin{question}
+    [Numerical integration, open-ended question, \mymarks{5}]
+    Let $\widehat I(h)$ denote the approximation of an integral~$I$ given by a composite quadrature rule with step size~$h$,
+    and assume that
+    \[
+        \widehat I(h) = I + C h^p + \mathcal O(h^q) \, ,
+    \]
+    for some constant~$C \neq 0$ independent of~$h$ and some exponents~$q > p > 0$.
+    Explain how Richardson extrapolation can be used to obtain a more accurate approximation
+    from the two approximations~$\widehat I(h)$ and~$\widehat I(2h)$. \\
+    \emph{Illustrate your answer with the composite trapezoidal rule, but go beyond merely stating formulas.}
+\end{question}
+
+\newpage
+\begin{compexercise}
+    [Numerical integration, \mymarks{10}]
+    Consider the following quadrature rule:
+    \[
+        \int_{-1}^{1} u(x) \, \d x
+        \approx \frac{1}{12} \left( 11 u\left(-\frac{3}{5}\right) + u\left(-\frac{1}{5}\right) + u\left(\frac{1}{5}\right) + 11 u\left(\frac{3}{5}\right) \right) .
+    \]
+    \begin{itemize}
+        \item
+            (\mymarks{2})
+            Write a function \julia{simple_rule(u)} that returns the approximation of $\int_{-1}^{1} u(x) \, \d x$ given by this quadrature rule.
+
+            \begin{minted}{julia}
+    function simple_rule(u)
+        # Write your code here
+
+
+
+
+
+
+
+
+
+    end
+            \end{minted}
+
+        \item
+            (\mymarks{3})
+            Use the function \julia{simple_rule} to determine numerically the degree of precision of the rule,
+            by applying it to the monomials $u(x) = x^d$ for $d \in \{0, 1, 2, \dotsc\}$.
+            What is the degree of precision?
+
+            \begin{minted}{julia}
+    # Write your code here
+
+
+
+
+
+
+            \end{minted}
+
+        \newpage
+        \item
+            (\mymarks{5})
+            Write a function \julia{composite_rule(u, a, b, N)}
+            that returns an approximation of the integral
+            \[
+                \int_{a}^{b} u(x) \, \d x \, ,
+            \]
+            obtained by partitioning the integration interval $[a, b]$ into $N$ cells,
+            and applying the quadrature rule within each cell.
+            Your function should call the function \julia{simple_rule} you wrote in the previous item.
+
+            \begin{minted}{julia}
+    function composite_rule(u, a, b, N)
+        # Write your code here
+
+
+
+
+
+
+
+
+
+
+
+    end
+            \end{minted}
+    \end{itemize}
+\end{compexercise}
+
+\end{document}
