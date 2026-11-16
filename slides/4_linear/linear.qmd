@@ -817,7 +817,7 @@ $$
 
 - $\rho(A) \leq \norm{\mat A}$ for any induced matrix norm.
 
-- 🔎 Gelfand's formula :
+- Gelfand's formula :
   For any $\mat A \in \real^{n \times n}$ and any matrix norm $\norm{\cdot}$,
   $$
   \lim_{k \to \infty} \norm{\mat A^k}^{1/k} = \rho(\mat A).
@@ -1053,7 +1053,7 @@ end
 gif(anim, fps=4, verbose=false, show_msg=false)
 ```
 
-## 🔎 More general basic iterative methods {.smaller}
+## More general basic iterative methods {.smaller}
 
 Consider the splitting
 $$
@@ -1119,7 +1119,7 @@ $$
 ::::
 
 
-## 🔎 Convergence of general basic iterative method: solution {.smaller}
+## Convergence of general basic iterative method: solution {.smaller}
 
 :::{.callout-tip}
 ## Proof
@@ -1144,7 +1144,7 @@ $$
 $$
 :::
 
-## 🔎 Concrete convergence guarantees {.smaller}
+## Concrete convergence guarantees {.smaller}
 
 Settings where [$\rho(\mat M^{-1} \mat N) < 1$]{.red} are identified on a case by case basis:
 
@@ -1165,6 +1165,89 @@ $$
 - Relaxation method, [necessary condition]{.blue}: $\omega \in (0, 2)$;
 
 - ...
+
+## Exercise: Jacobi's method for diagonally dominant matrices {.smaller}
+
+Write $\mat A = \mat L + \mat D + \mat U$ and assume that $\mat A$ is [strictly row diagonally dominant]{.red}:
+$$
+    \lvert a_{ii} \rvert > \sum_{j \neq i} \lvert a_{ij} \rvert \qquad \forall i \in \{1, \dotsc, n\}.
+$$
+
+:::{.callout-warning}
+## Exercise
+
+1. Show that Jacobi's iteration $\mat D \vect x^{(k+1)} = -(\mat L + \mat U) \vect x^{(k)} + \vect b$ reads, componentwise,
+   $$
+   x^{(k+1)}_i = \frac{1}{a_{ii}} \left( b_i - \sum_{j \neq i} a_{ij} x^{(k)}_j \right), \qquad i = 1, \dotsc, n.
+   $$
+
+2. Let $\mat B := - \mat D^{-1} (\mat L + \mat U)$. Show that
+   $$
+   \norm{\mat B}_{\infty} = q := \max_{1 \leq i \leq n} \sum_{j \neq i} \frac{\lvert a_{ij} \rvert}{\lvert a_{ii} \rvert} < 1.
+   $$
+
+3. Deduce that Jacobi's iteration converges for any initial guess $\vect x^{(0)}$, and that
+   $$
+   \forall k \in \nat, \qquad
+   \norm{\vect x^{(k)} - \vect x_*}_{\infty} \leq q^k \norm{\vect x^{(0)} - \vect x_*}_{\infty}.
+   $$
+
+4. Implement Jacobi's method in Julia, and test it on the linear system
+   $$
+   \begin{pmatrix}
+       4 & 1 & 1 \\
+       1 & 5 & 2 \\
+       0 & 1 & 3
+   \end{pmatrix}
+   \vect x =
+   \begin{pmatrix}
+       6 \\ 8 \\ 4
+   \end{pmatrix}.
+   $$
+:::
+
+## Exercise on Jacobi's method: solution {.smaller}
+
+:::{.callout-tip}
+## Solution
+
+1. This is row $i$ of the equation $\mat D \vect x^{(k+1)} = \vect b - (\mat L + \mat U) \vect x^{(k)}$, divided by $a_{ii} \neq 0$.
+
+2. The entries of $\mat B$ are $b_{ii} = 0$ and $b_{ij} = - a_{ij} / a_{ii}$ for $j \neq i$.
+   Since $\norm{\mat B}_\infty$ is the maximum absolute row sum,
+   $\norm{\mat B}_\infty = q$, and $q < 1$ by diagonal dominance.
+
+3. Subtracting $\mat D \vect x_* = -(\mat L + \mat U) \vect x_* + \vect b$ gives
+   $\vect x^{(k+1)} - \vect x_* = \mat B (\vect x^{(k)} - \vect x_*)$, so
+   $$
+   \norm{\vect x^{(k)} - \vect x_*}_{\infty}
+   = \norm{\mat B^k (\vect x^{(0)} - \vect x_*)}_{\infty}
+   \leq \norm{\mat B}_{\infty}^k \norm{\vect x^{(0)} - \vect x_*}_{\infty}
+   = q^k \norm{\vect x^{(0)} - \vect x_*}_{\infty} \xrightarrow[k \to \infty]{} 0.
+   $$
+   (Equivalently: $\rho(\mat B) \leq \norm{\mat B}_\infty < 1$.)
+:::
+
+4. For example:
+
+```{julia}
+#| echo: true
+#| eval: true
+#| code-fold: false
+#| code-line-numbers: false
+function jacobi(A, b; x = zero(b), maxiter = 100)
+    D = Diagonal(A)
+    for k in 1:maxiter
+        x = D \ (b - (A - D) * x)
+    end
+    return x
+end
+
+A = [4. 1 1; 1 5 2; 0 1 3]
+b = [6., 8., 4.]
+x = jacobi(A, b)
+@show x A \ b;
+```
 
 ## Improving upon Richardson's iteration {.smaller}
 
