@@ -5,9 +5,9 @@ author: "Urbain Vaes"
 institute: "NYU Paris"
 format:
     revealjs:
-        theme: [default, ../config/custom.scss]
-        width: 2100
-        height: 1000
+        theme: [default, ../config/custom.scss, custom.scss]
+        width: 1600
+        height: 1100
         chalkboard: false
         transition: convex
         # min-scale: 1
@@ -23,17 +23,21 @@ format:
         callout-appearance: default
         callout-icon: false
         slide-number: c/t
+        preview-links: auto
         include-in-header:
             - ../config/_head_color.html
             - ../config/_head_align.html
-        toc: false
+        toc: true
         toc-depth: 1
         embed-resources: true
+
+revealjs-plugins:
+  - pointer
 
 editor:
     render-on-save: true
 
-jupyter: julia-1.10
+jupyter: julia-1.12
 execute:
   freeze: auto
   echo: false
@@ -45,6 +49,7 @@ execute:
 
 ```{julia}
 #| echo: false
+#| output: false
 #| eval: true
 #| code-fold: true
 #| code-line-numbers: false
@@ -98,17 +103,17 @@ $~$
 - **Finding all the eigenvalues of a matrix is expensive,**
   even with the best methods:
 
-  ```julia
-  using LinearAlgebra
-  A = rand(2000, 2000)
-  @time eigen(A)
-  ```
+```julia
+using LinearAlgebra
+A = rand(3000, 3000)
+@elapsed(eigen(A))
+```
 
-  ```{julia}
-  #| echo: false
-  #| eval: true
-  println("6.694395 seconds")
-  ```
+```{julia}
+#| echo: false
+#| eval: true
+println("8.625416 seconds")
+```
   $\thus$ We first focus on methods for finding just one or a few eigenpairs.
 :::
 :::
@@ -284,19 +289,19 @@ $$
 
 - Use `\` operator instead of calculating the inverse:
 
-  ```{julia}
-  #| echo: true
-  #| eval: true
-  A = [2 1; 1 2]
-  x = rand(2)
-  μ = 0
-  B = A - μ*I
-  for i in 1:10
-      x = B\x
-      x /= √(x'x)
-  end
-  println("Eigenvector: $x, eigenvalue: $(x'A*x)")
-  ```
+```{julia}
+#| echo: true
+#| eval: true
+A = [2 1; 1 2]
+x = rand(2)
+μ = 0
+B = factorize(A - μ*I)
+for i in 1:10
+    x = B\x
+    x /= √(x'x)
+end
+println("Eigenvector: $x, eigenvalue: $(x'A*x)")
+```
 :::
 :::
 
@@ -349,4 +354,812 @@ end
 :::
 :::
 
+::::
+
+
+## Stopping criterion ([for information only]{.red}) {.smaller}
+
+
+:::: {.columns}
+::: {.column width="40%"}
+A good stopping criterion is
+$$
+\begin{equation}
+\tag{stopping criterion}
+\norm{\mat A \widehat {\vect v} - \widehat \lambda \widehat {\vect v}} \leq \varepsilon \norm{\widehat {\vect v}}
+\label{stopping}
+\end{equation}
+$$
+
+:::{.callout-note}
+## Proposition: *forward* error estimate
+Suppose $\mat A$ is Hermitian and \eqref{stopping} is satisfied.
+Then there exists $\lambda \in \sigma(\mat A)$ such that $|\lambda - \widehat \lambda| \leq \varepsilon$.
+:::
+
+::: {.fragment}
+:::{.callout-tip}
+## Proof
+Let $\vect r := \mat A \widehat {\vect v} - \widehat \lambda \widehat {\vect v}$.
+Then
+$$
+\frac{1}{\min_{\lambda \in \sigma(\mat A)} |\lambda - \widehat \lambda|}
+= \norm{(\mat A - \widehat \lambda \mat I)^{-1}} \geq \frac{\norm{(\mat A - \widehat \lambda \mat I)^{-1}\vect r}}{\norm{\vect r}}
+\geq \frac{1}{\varepsilon},
+$$
+Taking the reciprocal,
+we deduce that
+$$
+\min_{\lambda \in \sigma(\mat A)} |\lambda - \widehat \lambda| \leq \varepsilon,
+$$
+which concludes the proof.
+:::
+:::
+:::
+
+::: {.column width="3%"}
+:::
+
+::: {.column width="55%"}
+::: {.fragment}
+:::{.callout-note}
+## Proposition: *backward* error estimate
+Suppose that \eqref{stopping} is satisfied and
+let $\mathcal E = \Bigl\{\mat E \in \complex^{n \times n}: (\mat A + \mat E) \widehat {\vect v} = \widehat \lambda \widehat {\vect v} \Bigr\}$.
+Then
+$$
+    \min_{\mat E \in \mathcal E} \norm{\mat E} = \frac{\norm{\mat A \widehat {\vect v} - \widehat \lambda \widehat {\vect v}}}{\norm{\widehat {\vect v}}} \quad(\leq \varepsilon).
+$$
+:::
+
+::: {.fragment}
+Definition of the [backward error](https://nhigham.com/2020/03/25/what-is-backward-error/) by numerical analyst Nick Higham:
+
+> Backward error is a measure of error associated with an approximate solution to a problem. Whereas the forward error is the distance between the approximate and true solutions, the backward error is how much the data must be perturbed to produce the approximate solution.
+:::
+
+::: {.fragment}
+:::{.callout-tip}
+## Sketch of proof
+- Show first that any $\mat E \in \mathcal E$ satisfies $\mat E \widehat {\vect v} = - \vect r$,
+  where $\vect r := \mat A \widehat {\vect v} - \widehat \lambda \widehat {\vect v}$.
+
+- Deduce from the first item that
+  $$
+  \inf_{\mat E \in \mathcal E} \norm{\mat E} \geq \frac{\norm{\vect r}}{\norm{\widehat {\vect v}}}.
+  $$
+
+- Find a rank one matrix $\mat E_*$ such that $\norm{\mat E_*} = \frac{\norm{\vect r}}{\norm{\widehat {\vect v}}}$,
+  and then conclude.
+
+  (Recall that any rank 1 matrix is of the form $\mat E_* = \vect u \vect w^*$,
+  with norm $\norm{\vect u} \norm{\vect w}$.)
+:::
+:::
+
+:::
+:::
+::::
+
+## Simultaneous calculation of several eigenpairs  {.smaller}
+
+::: {.callout-note .fragment}
+## Preliminary: QR decomposition
+
+Any matrix $\mat A \in \mathbf C^{n \times p}$ (with $p ⩽ n$) of rank $p$ can be decomposed as
+[$\mat A = \mat Q \mat R$]{.eqbox}
+where $\mat Q\in \mathbf C^{n \times p}$ is an orthogonal matrix (${\mat Q}^* \mat Q = \mat I_{p \times p}$)
+and $\mat R\in \mathbf C^{p \times p}$ is an upper triangular matrix.
+
+Remarks about rectangular orthogonal matrices:
+
+- If ${(\mathbf q_j)}_{1⩽j⩽p} \in \mathbf C^{n}$ denote the $p$ orthonormal column vectors of $\mat Q$
+  and ${(\mathbf e_j)}_{1⩽j⩽p} \in \mathbf C^{p}$ the $p$ canonical vectors of $\mathbf C^{p}$,
+  then $\mat Q = \sum_{j=1}^p {\mathbf q}_j {\mathbf e}_j^*$
+
+- It follows that ${\mat Q}^* \mat Q = \sum_{j=1}^p {\mathbf e}_j {\mathbf e}_j^* = \mat I_{p \times p}$ but $\mat Q {\mat Q}^* = \sum_{j=1}^p {\mathbf q}_j {\mathbf q}_j^*  \in \mathbf C^{n \times n}$ is the orthogonal projector onto the columns of $\mat Q$ and is different from $\mat I_{n \times n}$ as soon as $p<n$.
+:::
+
+
+:::{.callout-tip .fragment}
+## Proof by induction on $p$
+
+- $p=1$: $\quad \mat A = \begin{pmatrix}\mathbf a \end{pmatrix} = \begin{pmatrix}\frac{\mathbf a}{\lVert \mathbf a \rVert} \end{pmatrix}\begin{pmatrix} \lVert \mathbf a \rVert \end{pmatrix}$
+
+- Suppose $\mat A \in \mathbf C^{n \times p}$ is of the form $\mat A = \left( \widetilde {\mat A} \; \mathbf a \right)$
+and assume that $\widetilde {\mat A} = \widetilde {\mat Q} \widetilde {\mat R}$,
+for orthogonal $\widetilde {\mat Q}$ and upper triangular $\widetilde {\mat R}$.
+
+Then 
+$$\mat A =
+\begin{pmatrix}
+    \widetilde {\mat Q} & \mathbf a
+\end{pmatrix}
+\begin{pmatrix}
+    \widetilde {\mat R} & \mathbf 0 \\
+    \mathbf 0^T & 1
+\end{pmatrix}
+=
+\begin{pmatrix}
+    \widetilde {\mat Q} & \left(\mathbf a - \widetilde {\mat Q}\widetilde {\mat Q}^* \mathbf a\right)
+\end{pmatrix}
+\begin{pmatrix}
+    \widetilde {\mat R} & \widetilde {\mat Q}^* \mathbf a \\
+    \mathbf 0^T & 1 \\
+\end{pmatrix}
+\quad\textrm{motivated by}\quad
+\widetilde {\mat Q}^*\left(\mathbf a - \widetilde {\mat Q}\widetilde {\mat Q}^* \mathbf a\right)=\mathbf 0.
+$$
+
+Denoting $\mathbf q = \left(\mathbf a - \widetilde {\mat Q}\widetilde {\mat Q}^* \mathbf a\right) / \left\lVert \mathbf a - \widetilde {\mat Q}\widetilde {\mat Q}^* \mathbf a \right\rVert$,
+we obtain
+$$
+\mat A =
+\underbrace{
+\begin{pmatrix}
+    \widetilde {\mat Q} & \mathbf q
+\end{pmatrix}}_{\text{orthogonal}}
+\underbrace{
+\begin{pmatrix}
+    \widetilde {\mat R} & \widetilde {\mat Q}^* \mathbf a \\
+    \mathbf 0 & {\left\lVert \mathbf a - \widetilde {\mat Q}\widetilde {\mat Q}^* \mathbf a \right\rVert}
+\end{pmatrix}}_{\text{upper triangular}}
+\quad\textrm{with}\quad
+\widetilde {\mat Q}^* \mathbf q=\mathbf 0
+\quad\textrm{and}\quad
+\mat Q {\mat Q}^*=\widetilde {\mat Q}\widetilde {\mat Q}^* + {\mathbf q} {\mathbf q}^*.
+$$
+:::
+
+
+## Simultaneous iteration {.smaller}
+
+:::: {.columns}
+::: {.column width="45%"}
+
+Suppose that $\mat X_0 \in \complex^{n \times p}$ with $p < n$ and consider the iteration
+
+$$
+\fcolorbox{blue}{lightgreen}{$
+\mat X_{k+1} = {\color{green}\text{normalization}} (\mat A \mat X_{k})
+$}
+$$
+
+::: {.fragment}
+- For [normalization]{.green}, apply Gram--Schmidt to the columns;
+:::
+
+::: {.fragment}
+- In practice, this can be achieved by QR decompostion:
+  $$
+  \mat X_{k+1} = \mat Q_{k+1},
+  \qquad \mat Q_{k+1} \mat R_{k+1} = \mat A \mat X_k
+  $$
+
+  * $\mat Q_{k+1} \in \complex^{n\times p}$ is a unitary matrix: $\mat Q_{k+1}^* \mat Q_{k+1} = \mat I_{p \times p}$;
+
+  * $\mat R_{k+1} \in \complex^{p\times p}$ is upper triangular.
+:::
+
+::: {.fragment}
+::: {.callout-note}
+# Remarks
+
+- The first column undergoes a simple power iteration;
+
+- Mathematically, it is equivalent to apply the QR decomposition at the end. Indeed
+  $$
+  \mat X_{k} \underbrace{\mat R_{k} \mat R_{k-1} \dotsc \mat R_1}_{\text{upper tri.}}
+  = \mat A \mat X_{k-1} \mat R_{k-1} \mat R_{k-2} \dotsc \mat R_{1}
+  = \dots
+  = \mat A^k \mat X_0.
+  $$
+  $\thus$ in particular, it holds that $\col(\mat X_k) = \col(\mat A^k \mat X_0)$.
+:::
+:::
+
+:::
+
+::: {.column width="5%"}
+:::
+
+::: {.column width="45%"}
+::: {.fragment}
+:::{.callout-note}
+## Theorem: Convergence of the simultaneous iteration
+Assume that
+
+- $\mat A \in \complex^{n \times n}$ is Hermitian
+
+- $\mat X_0 \in \complex^{n \times p}$ has linearly independent columns
+
+- The subspace spanned by the columns of $\mat X_0$ satisfies
+  $$
+    \col(\mat X_0) \cap \Span \{ \vect v_{p+1}, \dotsc, \vect v_n \} = \varnothing.
+  $$
+
+- The first $p+1$ eigenvalues are distinct:
+  $$
+      |\lambda_1| > |\lambda_2| > \dotsb > |\lambda_p| > |\lambda_{p+1}| \geq |\lambda_{p+2}| \geq \dotsc \geq |\lambda_n|,
+  $$
+  Then the columns $\mat X_k$ converge essentially to $\vect v_1, \dots, \vect v_p$.
+:::
+:::
+:::
+
+::::
+
+## Application: Random walk on a graph {.smaller}
+
+:::: {.columns}
+::: {.column width="35%"}
+Consider a random walk on the graph:
+```{julia}
+#| echo: false
+#| code-fold: false
+#| eval: true
+using GraphRecipes
+using LinearAlgebra
+using Plots
+function adj(m)
+  x = vcat([collect(0:i) for i in 0:m-1]...)
+  y = vcat([fill(m-i, i) for i in 1:m]...)
+  row_lengths = 1:m
+  row_indices = [0; cumsum(row_lengths)]
+  A = zeros(Int, length(x), length(x))
+  for i in 1:m-1
+      for j in 1:row_lengths[i]
+          r1 = row_indices[i]
+          r2 = row_indices[i+1]
+          A[r2 + j, r2 + j + 1] = 1  # Horizontal
+          A[r1 + j, r2 + j]     = 1  # Vertical
+          A[r1 + j, r2 + j + 1] = 1  # Diagonal
+      end
+  end
+  x, y, A + A'
+end
+m = 10
+x, y, g = adj(10);
+labels = 1:length(x)
+graphplot(g, x=x, y=y, names=labels, fontsize=10, size=(600, 600), ylims=(-.5, 9.5), bg=:transparent,
+          top_margin=-100Plots.mm)
+scatter!(x, y, ms=20, markercolor = :white)
+```
+
+:::{.fragment}
+**Assumption**: jumps to adjacent nodes equi-probable.
+:::
+:::
+
+::: {.column width="5%"}
+:::
+
+::: {.column width="60%"}
+:::{.callout-note .fragment}
+
+## State of the problem
+
+- The associated adjacency matrix $\mat A \in \{0, 1\}^{n \times n}$ is given by [$a_{ij} = \begin{cases} 1 & \text{if there is an edge between $i$ and $j$,} \\ 0 & \text{otherwise.} \end{cases}$]{.largeeqbox}
+
+:::{.fragment}
+- Let $\left(X_k\right)_{k \in \mathbf N}$ be a Markov Chain taking values in the nodes such that the probability of transition $i \rightarrow j$ is denoted
+
+$$
+\fcolorbox{blue}{lightgreen}{$p_{ij} = \proba{(X_{k+1}=j | X_k=i)}$}
+\quad\textrm{≠0 if an edge exists between $i$ and $j$}
+$$
+
+:::
+
+:::{.fragment}
+- Assuming equi-probability of jumps to adjacent nodes, we have [$p_{ij} = \frac{a_{ij}}{n_e(i)}$]{.eqbox} where $n_e(i)$ is the number of edges connected to node $i$.
+
+  $\thus$ note that $\mat A$ is symmetric but $\mat P := (p_{ij})$ is not.
+:::
+
+:::{.fragment}
+- The marginal probabilty of $X_{k+1}$ writes from the law of total probability
+
+$$
+\fcolorbox{blue}{lightgreen}{$
+\proba{(X_{k+1}=i)}=\sum_{j=1}^n \proba{(X_{k+1}=i | X_k=j)} \proba{(X_{k}=j)}
+=\sum_{j=1}^n p_{ji} \proba{(X_{k}=j)}
+$}
+$$
+
+   $\thus$ the issue is that of the steady state of the distribution i.e. $\lim_{k\to\infty} \proba{(X_{k}=i)}$
+
+:::
+
+:::{.fragment}
+- Steady state probability distribution $\vect v_1 \in \real_{\geq 0}^n$ satisfies
+  $$
+  \mat P^\t \vect v_1   = \vect v_1, \qquad \vect 1^\t \vect v_1 = 1.
+  $$
+  (it is possible to show that $1$ is the dominant eigenvalue)
+
+  $\thus$ **eigenvalue problem** for matrix $\mat P^\t$.
+:::
+
+:::
+:::
+
+::::
+
+## Constructing the adjacency matrix {.smaller}
+:::: {.columns}
+::: {.column width="50%"}
+```{julia}
+#| echo: true
+#| code-fold: false
+#| eval: false
+function adj(m)
+  x = vcat([collect(0:i) for i in 0:m-1]...)
+  y = vcat([fill(m-i, i) for i in 1:m]...)
+  row_lengths = 1:m
+  row_indices = [0; cumsum(row_lengths)]
+  A = zeros(Int, length(x), length(x))
+  for i in 1:m-1
+      for j in 1:row_lengths[i]
+          r1 = row_indices[i]
+          r2 = row_indices[i+1]
+          A[r2 + j, r2 + j + 1] = 1  # Horizontal
+          A[r1 + j, r2 + j]     = 1  # Vertical
+          A[r1 + j, r2 + j + 1] = 1  # Diagonal
+      end
+  end
+  x, y, A + A'
+end
+```
+
+:::{.fragment}
+
+- Here `...` is the [splat]{.blue} operator (`?...` for more info)
+
+```{julia}
+#| echo: true
+#| eval: true
+sum3(a, b, c) = a + b + c
+numbers = [1, 2, 3]
+sum3(numbers...)
+```
+:::
+
+:::{.fragment}
+- Also works with keyword arguments (use `;` and `NamedTuple`)
+```{julia}
+#| echo: true
+#| eval: false
+plotargs = (color=:blue, label="example")
+plot(sin; plotargs...)
+```
+
+::: {.fragment}
+- **Exercise**: write function `transition(m)` that builds $\mat P$.
+
+```{julia}
+#| echo: false
+#| code-fold: false
+#| eval: true
+function transition(m)
+    x, y, A = adj(m)
+    nn = length(x)
+    ne = sum(A, dims=2)
+    [A[i,j] / ne[i] for i in 1:nn, j in 1:nn]
+end;
+```
+:::
+
+:::
+
+:::
+::: {.column width="5%"}
+:::
+::: {.column width="45%"}
+:::{.fragment}
+Notice that $\mat A$ is a [sparse]{.green} matrix:
+```{julia}
+#| echo: true
+#| code-fold: false
+#| eval: true
+# Adjancency matrix
+x, y, A = adj(10);
+Plots.spy(A, xlabel=L"i", ylabel=L"j")
+Plots.plot!(size=(600, 600))
+```
+:::
+
+:::{.fragment}
+This is the case in many applications:
+
+- Discretization of [partial differential equations]{.blue};
+
+- Graph applications.
+:::
+:::
+::::
+
+```{julia}
+#| echo: false
+#| code-fold: false
+#| eval: true
+function plotgraph(weights)
+    nodenames = round.(Int, 1000weights)
+    weights = weights/maximum(weights)
+    markercolor = weighted_color_mean.(weights, colorant"red", colorant"yellow")
+    graphplot(g, x=x, y=y, names=nodenames, bg=:transparent, fontsize=10)
+    scatter!(x, y, ms=20, markercolor=markercolor, size=(600, 600))
+end
+x, y, A = adj(10)
+P = transition(10);
+```
+
+## Calculating the steady state {.smaller}
+
+:::: {.columns}
+::: {.column width="45%"}
+
+::: {.fragment}
+Steady state probability distribution satisfies
+$$
+\mat P^\t \vect v_1 = \vect v_1
+$$
+:::
+
+::: {.fragment}
+**Illustration** with units in [‰]{.blue}, rounded to integers:
+```{julia}
+#| echo: true
+#| code-fold: false
+#| eval: true
+using LinearAlgebra
+v₁ = eigvecs(P', sortby=real)[:, end] |> real
+v₁ = v₁ / sum(v₁)  # Normalization
+plotgraph(v₁)
+```
+:::
+:::
+
+::: {.column width="5%"}
+:::
+
+::: {.column width="50%"}
+::: {.fragment}
+Strategy for finding $\vect v_1$: evolve probability vector until equilibrium:
+$$
+\vect x^{(k+1)} = \mat P^\t \vect x^{(k)}
+\qquad \Leftrightarrow \qquad
+x^{(k+1)}_i = \sum_{j=1}^{n_n} p_{ji} x^{(k)}_j
+$$
+
+- $x^{(k)}_i$ is the probability of being at node $i$ at iteration $k$;
+
+- This is the [power iteration]{.blue};
+
+- Below we take $\vect x^{(0)} = \vect e_1$.
+:::
+
+::: {.fragment}
+```{julia}
+#| echo: false
+#| code-fold: false
+#| eval: false
+x = zeros(nn); x[1] = 1;
+anim = @animate for i in 1:100
+    global x; plotgraph(x); x = P'x
+end
+gif(anim, "random_walk.gif", fps=4)
+```
+
+![](img/random_walk.gif)
+:::
+
+:::
+::::
+
+```{julia}
+#| echo: false
+#| code-fold: false
+#| eval: true
+import Base: *, transpose
+
+# Redefine * naively for fair comparison
+function *(A::Matrix{Float64}, b::Array{Float64})
+    m, n = size(A)
+    result = zeros(m)
+    for i in 1:m, j in 1:n
+        result[i] += A[i, j]*b[j]
+    end
+    result
+end;
+```
+
+```{julia}
+#| echo: false
+#| code-fold: false
+#| eval: true
+import Base: *, transpose
+struct coo_matrix
+    rows::Array{Int}
+    cols::Array{Int}
+    vals::Array{Float64}
+    m::Int
+    n::Int
+end
+function *(A::coo_matrix, b::Array{Float64})
+    result = zeros(length(b))
+    for (r, c, v) in zip(A.rows, A.cols, A.vals)
+        result[r] += v*b[c]
+    end
+    result
+end
+function transpose(A::coo_matrix)
+    coo_matrix(A.cols, A.rows, conj(A.vals), A.n, A.m)
+end
+function to_coo(A::Matrix{Float64})
+    # Converts matrix `A` to a coo_matrix
+    m, n = size(A)
+    rows = zeros(Int, 0)
+    cols = zeros(Int, 0)
+    vals = zeros(Float64, 0)
+    for i in 1:m, j in 1:n
+        v = A[i, j]
+        if v != 0.
+            push!(rows, i)
+            push!(cols, j)
+            push!(vals, v)
+        end
+    end
+    return coo_matrix(rows, cols, vals, m, n)
+end;
+```
+
+## Efficiency considerations {.smaller auto-animate=true}
+
+Consider the following implementation of the power iteration
+```{julia}
+#| echo: true
+#| code-fold: false
+#| eval: true
+function power_iteration(M, x, niter)
+    for i in 1:niter
+        x = M*x
+        # Here normalization is not required (why?)
+    end
+    return x
+end
+
+# Dense transition matrix transposed
+Pᵗ = transition(20) |> transpose |> Matrix;
+
+# Initial iterate
+nn = size(Pᵗ, 1) ; x = zeros(nn) ; x[1] = 1;
+```
+
+. . .
+
+$~$
+
+:::: {.columns}
+::: {.column width="45%"}
+
+::: {.fragment}
+**Naive approach**: use dense data structure for $\mat P^\t$
+```{julia}
+#| echo: true
+#| code-fold: false
+#| eval: false
+using CountFlops
+flops = @count_ops power_iteration(Pᵗ, x, 10) # only Julia ≤ 1.11
+memory = sizeof(Pᵗ)
+println(flops, "\n", "Memory: $memory bytes")
+```
+```{julia}
+#| echo: false
+#| eval: true
+println("add64: 441000\nmul64: 441000\n\nMemory: 352800 bytes")
+```
+$\thus$ time is wasted on 0s. Try `zeros(10_000, 10_000)^2`.
+:::
+:::
+
+::: {.column width="5%"}
+:::
+
+::: {.column width="50%"}
+::: {.fragment}
+
+**Better solution**: use sparse data structure
+```{julia}
+#| echo: true
+#| eval: false
+#| code-fold: false
+import Base: *, transpose
+struct coo_matrix
+    rows::Array{Int}       # Row indices of ≠0
+    cols::Array{Int}       # Column indices of ≠0
+    vals::Array{Float64}   # Values of ≠0 entries
+    m::Int                 # Number of rows
+    n::Int                 # Number of columns
+end
+
+function transpose(A::coo_matrix)
+    coo_matrix(A.cols, A.rows, A.vals, A.n, A.m)
+end
+```
+$\thus$ **Exercise**: define the `*` and `to_coo` functions
+:::
+
+:::
+::::
+
+## Efficiency considerations {.smaller auto-animate=true}
+
+Consider the following implementation of the power iteration
+```{julia}
+#| echo: true
+#| code-fold: false
+#| eval: true
+function power_iteration(M, x, niter)
+    for i in 1:niter
+        x = M*x
+        # Here normalization is not required (why?)
+    end
+    return x
+end
+
+# Dense transition matrix transposed
+Pᵗ = transition(20) |> transpose |> Matrix;
+
+# Initial iterate
+nn = size(Pᵗ, 1) ; x = zeros(nn) ; x[1] = 1;
+```
+
+$~$
+
+:::: {.columns}
+::: {.column width="45%"}
+
+**Naive approach**: use dense data structure for $\mat P^\t$
+```{julia}
+#| echo: true
+#| code-fold: false
+#| eval: false
+using CountFlops
+flops = @count_ops power_iteration(Pᵗ, x, 10) # only Julia ≤ 1.11
+memory = sizeof(Pᵗ)
+println(flops, "\n", "Memory: $memory bytes")
+```
+```{julia}
+#| echo: false
+#| eval: true
+println("add64: 441000\nmul64: 441000\n\nMemory: 352800 bytes")
+```
+$\thus$ time is wasted on 0s. Try `zeros(10_000, 10_000)^2`.
+:::
+
+:::{.column width="5%"}
+:::
+
+:::{.column width="50%"}
+**Better solution**: use sparse data structure
+```{julia}
+#| echo: true
+#| eval: false
+#| code-fold: false
+using CountFlops
+sparse_Pᵗ = to_coo(Pᵗ)
+flops = @count_ops power_iteration(sparse_Pᵗ, x, 10) # only Julia ≤ 1.11
+memory = sizeof(sparse_Pᵗ)
+println(flops, "\n", "Memory: $memory bytes")
+```
+```{julia}
+#| echo: false
+#| eval: true
+println("add64: 11400\nmul64: 11400\n\nMemory: 40 bytes")
+```
+
+:::
+::::
+
+## Sparse matrix formats {.smaller}
+
+:::: {.columns}
+::: {.column width="60%"}
+We take the following matrix for illustration:
+$$
+M = \begin{pmatrix} 5 & . & . \\ . & 6 & 7 \\ 8 & . & 9 \end{pmatrix}
+$$
+
+::: {.fragment}
+- **Coordinate list** (COO), presented on the previous slide;
+
+  * `rows` is `[1, 2, 2, 3, 3]`
+
+  * `cols` is `[1, 2, 3, 1, 3]`
+
+  * `vals` is `[5, 6, 7, 8, 9]`
+:::
+
+::: {.fragment}
+- **Compressed sparse rows** (CSR, [for information only]{.red}):
+
+  * Similar to COO, but often more memory-efficient: `rows` is compressed;
+
+  * Vector `rows` contains the indices, in `cols` and `vals`, where each row starts...
+
+  * ... except for `rows[m+1]`, which is 1 + the number of nonzeros;
+
+  * `rows` is `[1, 2, 4, 6]`
+
+  * `cols` is `[1, 2, 3, 1, 3]`
+
+  * `vals` is `[5, 6, 7, 8, 9]`
+:::
+
+::: {.fragment}
+- **Compressed sparse columns** (CSC, [for information only]{.red}):
+
+  * Same as CSR with rows $\leftrightarrow$ columns;
+
+  * Implemented in `julia` by `SparseArrays`.
+:::
+:::
+
+::: {.column width="2%"}
+:::
+
+::: {.column width="38%"}
+::: {.fragment}
+```{julia}
+#| echo: true
+#| eval: true
+#| code-fold: false
+using SparseArrays
+Z = spzeros(3, 3)
+```
+$~$
+:::
+
+::: {.fragment}
+```{julia}
+#| echo: true
+#| eval: true
+#| code-fold: false
+M = [5 0 0; 0 6 7; 8 0 9]
+M = sparse(M)
+```
+:::
+
+$~$
+
+::: {.fragment}
+```{julia}
+#| echo: true
+#| eval: true
+#| code-fold: false
+# Constructor using COO format
+M = sparse([1, 2, 2, 3, 3],
+           [1, 2, 3, 1, 3],
+           [5, 6, 7, 8, 9])
+```
+:::
+
+$~$
+
+::: {.fragment}
+```{julia}
+#| echo: true
+#| eval: true
+#| code-fold: false
+println(M.rowval)
+println(M.colptr)
+println(M.nzval)
+```
+:::
+
+::: {.fragment}
+See also `sprand` and `spdiagm`.
+:::
+:::
 ::::
