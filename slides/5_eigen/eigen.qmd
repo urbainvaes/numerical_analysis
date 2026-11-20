@@ -6,8 +6,8 @@ institute: "NYU Paris"
 format:
     revealjs:
         theme: [default, ../config/custom.scss, custom.scss]
-        width: 1600
-        height: 1100
+        width: 2100
+        height: 1000
         chalkboard: false
         transition: convex
         # min-scale: 1
