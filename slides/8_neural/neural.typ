@@ -1,11 +1,15 @@
 // Neural networks: an interpolation viewpoint — lecture for undergraduates (about 75 min).
-// Compile with: typst compile neural.typ
+// Compile with: typst-pdfpc neural.typ   (typst compile, then makes the videos playable in pdfpc)
+// Present with: pdfpc neural.pdf
+// The videos (videos/*.webm, with posters videos/*.png) are made by `julia videos.jl`.
+// HTML version (SVG pages with the videos): python3 html.py neural.typ OUTDIR
 // The figures that require training a network read data/*.csv, written by `julia figures.jl`.
 // Timing for each part is given in the comments above each section.
 
 #import "@preview/cetz:0.4.2"
 #import "@preview/cetz-plot:0.1.3": plot
 #import "@preview/fletcher:0.5.8" as fletcher: diagram, node, edge
+#import "@local/pdfpc-video:0.1.0": video
 
 #let accent = rgb("#1f5f8b")
 #let soft = accent.lighten(88%)
@@ -45,6 +49,31 @@
 #let sigmoid(x) = 1 / (1 + calc.exp(-x))
 #let data(name) = csv("data/" + name).map(r => r.map(float))
 #let column(rows, j) = rows.map(r => (r.at(0), r.at(j)))
+// Pieces of the curve `points` inside lo <= y <= hi, ending exactly on the boundary,
+// to plot a curve that leaves the plot area (one `plot.add` per piece)
+#let clip(points, lo, hi) = {
+  let inside(p) = lo <= p.at(1) and p.at(1) <= hi
+  let cross(p, q) = {
+    let y = if calc.max(p.at(1), q.at(1)) > hi { hi } else { lo }
+    let t = (y - p.at(1)) / (q.at(1) - p.at(1))
+    (p.at(0) + t * (q.at(0) - p.at(0)), y)
+  }
+  let pieces = ()
+  let current = ()
+  for (i, p) in points.enumerate() {
+    let prev = if i > 0 { points.at(i - 1) } else { none }
+    if inside(p) {
+      if prev != none and not inside(prev) { current.push(cross(prev, p)) }
+      current.push(p)
+    } else if prev != none and inside(prev) {
+      current.push(cross(prev, p))
+      pieces.push(current)
+      current = ()
+    }
+  }
+  if current.len() > 1 { pieces.push(current) }
+  pieces
+}
 #let line-style(color, thickness: 2pt, dash: none) = (stroke: (paint: color, thickness: thickness, dash: dash))
 
 #let fig(size: (12, 6.5), ..options, body) = {
@@ -66,6 +95,27 @@
     node((2, mid), output, shape: rect, inset: 8pt),
     ..range(m).map(j => edge((0, mid), (1, j), "-|>", stroke: 0.8pt + luma(90))),
     ..range(m).map(j => edge((1, j), (2, mid), "-|>", stroke: 0.8pt + luma(90))),
+  )
+}
+
+// --- A network with several layers -----------------------------------------
+// `sizes`: number of neurons in each layer; `labels`: content shown below each layer
+#let deep-network(sizes, labels: none, hidden: $sigma$) = {
+  set text(size: 16pt)
+  let n = sizes.len()
+  let ymax = calc.max(..sizes)
+  let y(l, j) = (ymax - sizes.at(l)) / 2 + j
+  let label(l, j) = if l == 0 { $x_#(j + 1)$ } else if l == n - 1 { $N$ } else { hidden }
+  diagram(
+    spacing: (3.2cm, 0.25cm), node-stroke: 1pt + accent, node-fill: soft,
+    ..range(n).map(l => range(sizes.at(l)).map(j =>
+      node((l, y(l, j)), label(l, j), shape: circle, width: 0.85cm,
+           fill: if l == 0 or l == n - 1 { white } else { soft }))).flatten(),
+    ..range(n - 1).map(l => range(sizes.at(l)).map(i => range(sizes.at(l + 1)).map(j =>
+      edge((l, y(l, i)), (l + 1, y(l + 1, j)), "-", stroke: 0.5pt + luma(150))))).flatten(),
+    ..if labels != none {
+      range(n).map(l => node((l, ymax + 0.6), text(size: 15pt, fill: luma(90), labels.at(l)), stroke: none, fill: none))
+    } else { () },
   )
 }
 
@@ -117,7 +167,8 @@
   #v(1fr)
   #callout[
     $hat(u)$ is *linear* in $alpha$, so $alpha$ solves a *linear system*
-    (the normal equations): in Julia, `α = A \ b`.
+    (the normal equations): \
+    in Julia, `α = A \ b`.
   ]
 ]
 
@@ -138,7 +189,9 @@
       let r = data("runge.csv")
       fig(size: (12, 7.5), x-tick-step: 0.5, y-tick-step: 0.5, y-min: -0.6, y-max: 1.3, {
         plot.add(column(r, 1), style: line-style(accent), label: [$u$])
-        plot.add(column(r, 2).filter(p => calc.abs(p.at(1)) < 1.3), style: line-style(hl-color), label: [Polynomial])
+        for (k, piece) in clip(column(r, 2), -0.6, 1.3).enumerate() {
+          plot.add(piece, style: line-style(hl-color), label: if k == 0 [Polynomial])
+        }
         plot.add(data("runge_data.csv").map(r => (r.at(0), r.at(1))), mark: "o", mark-size: 0.18,
                  style: (stroke: none), mark-style: (fill: black, stroke: none))
       })
@@ -223,11 +276,72 @@
       A network with *one hidden layer* of width $m$:
       $ N_theta (x) = c + sum_(j=1)^m a_j sigma(w_j x + b_j). $
 
-      - Breakpoints at $x = -b_j \/ w_j$: they are *learned*.
-      - Parameters: $theta = (w_j, b_j, a_j, c)$, in total $3m + 1$.
+      - The breakpoints $-b_j \/ w_j$ are *learned*.
+      - $3m + 1$ parameters $theta = (w_j, b_j, a_j, c)$.
       - Each $sigma(w_j x + b_j)$ is a *neuron*.
     ],
     network(),
+  )
+]
+
+#slide[Inside a neuron][
+  #align(center, {
+    set text(size: 18pt)
+    diagram(
+      spacing: (4.2cm, 1cm), node-stroke: 1pt + accent, node-fill: soft,
+      node((0, 0), $x$, shape: circle, width: 1.1cm, fill: white),
+      node((1, 0), $w_j x + b_j$, inset: 10pt),
+      node((2, 0), $sigma(w_j x + b_j)$, inset: 10pt),
+      node((3, 0), $a_j sigma(w_j x + b_j)$, inset: 10pt, fill: white),
+      edge((0, 0), (1, 0), "-|>", label: text(size: 15pt)[weight $w_j$ \ bias $b_j$], label-side: left, label-sep: 0.4em),
+      edge((1, 0), (2, 0), "-|>", label: text(size: 15pt)[activation $sigma$], label-side: left, label-sep: 0.4em),
+      edge((2, 0), (3, 0), "-|>", label: text(size: 15pt)[output \ weight $a_j$], label-side: left, label-sep: 0.4em),
+    )
+  })
+  #v(0.3em)
+  #grid(
+    columns: (1fr, auto), column-gutter: 0.8cm, align: horizon,
+    [
+      With $sigma = "ReLU"$, a neuron is a *ramp*:
+      - zero on one side of the breakpoint $-b_j \/ w_j$;
+      - slope $w_j$ on the other side;
+      - the sign of $w_j$ gives the *direction* of the ramp.
+    ],
+    fig(size: (10, 5), x-tick-step: 1, y-tick-step: 1, y-min: -0.2, y-max: 2.2, x-min: -1.5, x-max: 1.5, legend: "inner-north", {
+      plot.add(domain: (-1.5, 1.5), sample-at: (0.5,), samples: 2, x => relu(2 * x - 1),
+               style: line-style(hl-color), label: [$sigma(2x - 1)$])
+      plot.add(domain: (-1.5, 1.5), sample-at: (-0.5,), samples: 2, x => relu(-x - 0.5),
+               style: line-style(accent), label: [$sigma(-x - 1/2)$])
+    }),
+  )
+]
+
+#slide[The network, with all its parameters][
+  #grid(
+    columns: (auto, 1fr), column-gutter: 1.2cm, align: horizon,
+    {
+      set text(size: 18pt)
+      diagram(
+        spacing: (3.4cm, 0.7cm), node-stroke: 1pt + accent, node-fill: soft,
+        node((0, 1), $x$, shape: circle, width: 1.1cm, fill: white),
+        ..range(3).map(j => node((1, j), $sigma$, shape: circle, width: 1.1cm)),
+        node((2, 1), $N_theta (x)$, inset: 8pt, fill: white),
+        ..range(3).map(j => edge((0, 1), (1, j), "-|>", stroke: 0.8pt + luma(90),
+          label: $w_#(j + 1), b_#(j + 1)$, label-side: if j == 0 { left } else if j == 2 { right } else { center },
+          label-fill: white)),
+        ..range(3).map(j => edge((1, j), (2, 1), "-|>", stroke: 0.8pt + luma(90),
+          label: $a_#(j + 1)$, label-side: if j == 0 { left } else if j == 2 { right } else { center },
+          label-fill: white)),
+        node((2, 2.1), text(size: 16pt)[$+ c$], stroke: none, fill: none),
+      )
+    },
+    [
+      With vectors $bold(w), bold(b), bold(a) in RR^m$ and $sigma$ applied *componentwise*:
+      $ N_theta (x) = bold(a)^T sigma(bold(w) x + bold(b)) + c. $
+      A *layer* is an affine map followed by $sigma$:
+      - `Dense(1 => m, σ)`: $x |-> sigma(bold(w) x + bold(b))$;
+      - `Dense(m => 1)`: $bold(y) |-> bold(a)^T bold(y) + c$.
+    ],
   )
 ]
 
@@ -258,16 +372,37 @@
       - #text(fill: orange)[*Uniform*] breakpoints: the bump is missed. \ Maximum error: 0.30.
       - #text(fill: hl-color)[*Network*] with 8 neurons: the breakpoints move to the bump. \ Maximum error: 0.03.
     ],
+    video(
+      "videos/breakpoints.webm",
+      poster: image("videos/breakpoints.png", width: 13.5cm),
+      autostart: true,
+    ),
+  )
+]
+
+#slide[Inside the trained network][
+  #grid(
+    columns: (1fr, auto), column-gutter: 0.8cm, align: horizon,
+    [
+      The 8 neurons $a_j sigma(w_j x + b_j)$ \
+      of the trained network: *ramps*, \
+      with breakpoints near the bump.
+      #v(0.3em)
+      Their #text(fill: hl-color)[*sum*], plus $c$, is the network output.
+      #v(0.3em)
+      #note[Zoom on $[-0.4, 0.4]$. The ramps are large and partly cancel: the parameters are not unique!]
+    ],
     {
-      let b = data("breakpoints.csv")
-      fig(size: (12.5, 7.5), x-tick-step: 0.5, y-tick-step: 0.5, y-min: -0.15, y-max: 1.15, {
-        plot.add(column(b, 1), style: line-style(accent, thickness: 1.5pt), label: [$u$])
-        plot.add(column(b, 2), style: line-style(orange), label: [Uniform])
-        plot.add(column(b, 3), style: line-style(hl-color), label: [Network])
-        plot.add(data("breakpoints_uniform.csv").map(r => (r.at(0), r.at(1))), mark: "o", mark-size: 0.16,
-                 style: (stroke: none), mark-style: (fill: orange, stroke: none))
-        plot.add(data("breakpoints_nodes.csv").map(r => (r.at(0), r.at(1))), mark: "o", mark-size: 0.16,
-                 style: (stroke: none), mark-style: (fill: hl-color, stroke: none))
+      let (lo, hi) = (-2, 2)
+      let r = data("breakpoints_neurons.csv").filter(row => calc.abs(row.at(0)) <= 0.4)
+      let ncols = r.at(0).len()
+      let colors = (accent, green, orange, luma(120), accent.lighten(40%), green.darken(30%), orange.darken(30%), luma(60))
+      let inside(points) = points.filter(p => lo <= p.at(1) and p.at(1) <= hi)
+      fig(size: (13, 8), x-tick-step: 0.2, y-tick-step: 1, y-min: lo, y-max: hi, x-min: -0.4, x-max: 0.4, legend: none, {
+        for j in range(1, ncols - 1) {
+          plot.add(inside(column(r, j)), style: line-style(colors.at(calc.rem(j - 1, colors.len())), thickness: 1.2pt))
+        }
+        plot.add(inside(r.map(row => (row.at(0), row.slice(1).sum()))), style: line-style(hl-color, thickness: 3pt))
       })
     },
   )
@@ -429,16 +564,11 @@
       #v(0.3em)
       #note[But the network has 61 parameters for 15 data points!]
     ],
-    {
-      let r = data("runge.csv")
-      fig(size: (12, 7.5), x-tick-step: 0.5, y-tick-step: 0.5, y-min: -0.6, y-max: 1.3, {
-        plot.add(column(r, 1), style: line-style(accent, thickness: 1.5pt), label: [$u$])
-        plot.add(column(r, 2).filter(p => calc.abs(p.at(1)) < 1.3), style: line-style(hl-color), label: [Polynomial])
-        plot.add(column(r, 3), style: line-style(green, thickness: 2.5pt), label: [Network])
-        plot.add(data("runge_data.csv").map(r => (r.at(0), r.at(1))), mark: "o", mark-size: 0.18,
-                 style: (stroke: none), mark-style: (fill: black, stroke: none))
-      })
-    },
+    video(
+      "videos/runge.webm",
+      poster: image("videos/runge.png", width: 13.5cm),
+      autostart: true,
+    ),
   )
 ]
 
@@ -454,20 +584,15 @@
       - #text(fill: hl-color)[*Large network*] (4 353 parameters): fits the noise, the error between the points is large.
       - #text(fill: green)[*Small network*] (13 parameters): smoother, better *between* the points.
     ],
-    {
-      let o = data("overfitting.csv")
-      fig(size: (12.5, 7.5), x-tick-step: 0.5, y-tick-step: 0.5, y-min: -1.6, y-max: 1.6, legend: "inner-north-west", {
-        plot.add(column(o, 1), style: line-style(accent, thickness: 1.5pt, dash: "dashed"), label: [$sin(pi x)$])
-        plot.add(column(o, 2), style: line-style(hl-color), label: [Large])
-        plot.add(column(o, 3), style: line-style(green), label: [Small])
-        plot.add(data("overfitting_data.csv").map(r => (r.at(0), r.at(1))), mark: "o", mark-size: 0.18,
-                 style: (stroke: none), mark-style: (fill: black, stroke: none))
-      })
-    },
+    video(
+      "videos/overfitting.webm",
+      poster: image("videos/overfitting.png", width: 13.5cm),
+      autostart: true,
+    ),
   )
 ]
 
-#slide[Interpolation vs approximation, again][
+#slide[Interpolation vs approximation][
   The same dilemma as with polynomials:
 
   - *Interpolating* noisy data is a bad idea (compare: high-degree polynomials).
@@ -508,6 +633,20 @@
   )
 ]
 
+#slide[A deep network][
+  #align(center, deep-network((2, 4, 4, 1),
+    labels: ([Input $bold(x) in RR^2$], [Hidden layer 1], [Hidden layer 2], [Output])))
+  #v(0.2em)
+  Each layer is an affine map followed by $sigma$, applied componentwise:
+  $ N_theta (bold(x)) = mat(W)_3 sigma(mat(W)_2 sigma(mat(W)_1 bold(x) + bold(b)_1) + bold(b)_2) + bold(b)_3. $
+  #v(1fr)
+  #callout[
+    `Chain(Dense(2 => 32, tanh), Dense(32 => 32, tanh), Dense(32 => 1))`: \
+    $mat(W)_1 in RR^(32 times 2)$, $mat(W)_2 in RR^(32 times 32)$, $mat(W)_3 in RR^(1 times 32)$,
+    in total *1 185 parameters*.
+  ]
+]
+
 #slide[Functions of several variables][
   Interpolation on a grid with 10 points per direction, in dimension $d$: $10^d$ points.
 
@@ -539,8 +678,84 @@
       Prediction: the *sign* of $N_theta (x)$.
       The black curve, where $N_theta = 0$, separates the two classes.
     ],
-    image("data/spirals.png", height: 11cm),
+    video(
+      "videos/spirals.webm",
+      poster: image("videos/spirals.png", height: 11cm),
+      autostart: true,
+    ),
   )
+]
+
+// =========================================================================
+// 6. Solving a PDE: physics-informed neural networks — 10 min
+// =========================================================================
+
+#slide[Solving a PDE with a neural network][
+  The *Poisson equation* in the square $Omega = (0, 1)^2$, an elliptic PDE:
+  $ -Delta u = f quad "in" Omega, wide u = 0 quad "on the boundary" partial Omega. $
+  - Classical approach: *finite differences* on a grid, which lead to a linear system.
+  - *Physics-informed neural network* (PINN): look for $u approx N_theta colon RR^2 -> RR$,
+    and minimize the *residual* of the equation at collocation points $bold(x)_1, dots, bold(x)_n in Omega$
+    and $bold(y)_1, dots, bold(y)_p in partial Omega$:
+  $ J(theta) = 1/n sum_(i=1)^n (-Delta N_theta (bold(x)_i) - f(bold(x)_i))^2 + beta/p sum_(k=1)^p N_theta (bold(y)_k)^2. $
+  #v(1fr)
+  #callout[
+    No data on $u$ is needed: the *equation* itself is in the loss function.
+    The boundary condition is imposed by a *penalty*, with weight $beta > 0$.
+  ]
+]
+
+#slide[Derivatives of the network][
+  For a network with one hidden layer, $Delta N_theta$ is *explicit*: with $bold(w)_j in RR^2$,
+  #text(size: 20pt)[$ N_theta (bold(x)) &= c + sum_(j=1)^m a_j tanh(bold(w)_j dot bold(x) + b_j), \
+    Delta N_theta (bold(x)) &= sum_(j=1)^m a_j abs(bold(w)_j)^2 tanh''(bold(w)_j dot bold(x) + b_j), $]
+  with $tanh'' = -2 tanh (1 - tanh^2)$. #h(0.3em) In Julia, with the points as columns of `X`:
+  #v(0.2em)
+  #{
+    set text(size: 17pt)
+    ```julia
+    function ΔN(θ, X)                # Laplacian at the points X (2 × n matrix)
+        t = tanh.(θ.W * X .+ θ.b)
+        return vec((θ.a .* sum(abs2, θ.W, dims=2))' * (-2 .* t .* (1 .- t.^2)))
+    end
+    loss(θ) = mean((-ΔN(θ, X) .- f.(X[1, :], X[2, :])).^2) + β * mean(N(θ, B).^2)
+    ```
+  }
+  #note[The gradient with respect to $theta$ is computed by Flux. For deep networks, $Delta N_theta$ is too.]
+]
+
+#slide[Result][
+  $f(x, y) = 2 pi^2 sin(pi x) sin(pi y)$, so that $u(x, y) = sin(pi x) sin(pi y)$.
+  40 $tanh$ neurons, #text(fill: luma(100))[400 interior] and #text(fill: hl-color)[84 boundary] collocation points,
+  $beta = 100$, Adam with 20 000 iterations. *Maximum error: $1.3 times 10^(-3)$.*
+  #v(0.2em)
+  #align(center, video(
+    "videos/pinn2d.webm",
+    poster: image("videos/pinn2d.png", height: 8.3cm),
+    autostart: true,
+  ))
+]
+
+#slide[PINNs vs classical methods][
+  #align(center, {
+    set text(size: 20pt)
+    table(
+      columns: 3, inset: 12pt, align: (left, center, center), stroke: 0.5pt + luma(180),
+      fill: (x, y) => if y == 0 { soft },
+      [], [*Finite differences*], [*PINN*],
+      [Unknowns], [values on a grid], [parameters $theta$],
+      [Problem], [linear system], [nonlinear optimization],
+      [Mesh], [needed], [not needed (collocation points)],
+      [Cost and accuracy in 2D], [cheap and accurate], [slower, less accurate],
+      [High dimension], [curse of dimensionality], [promising],
+    )
+  })
+  #v(1fr)
+  #callout[
+    For this simple equation, finite differences are *much* better!
+    PINNs are interesting for *high-dimensional* problems, complicated geometries,
+    or *inverse problems* (when some coefficients of the equation are unknown).
+  ]
 ]
 
 // =========================================================================
@@ -552,6 +767,7 @@
   + Training $=$ *nonlinear least squares*, solved by *gradient descent*.
   + Gradients are computed by *backpropagation* (automatic differentiation).
   + Same pitfalls as polynomials: too many parameters *overfit* noisy data.
+  + Networks can also solve *PDEs*, by minimizing the residual (PINNs).
 
   #v(1fr)
   #align(center, text(size: 26pt, fill: accent, weight: "bold")[Lab: train your own networks with Flux!])

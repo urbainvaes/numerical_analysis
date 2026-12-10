@@ -64,6 +64,11 @@ breaks = sort(filter(b -> -1 < b < 1, -model[1].bias ./ model[1].weight[:, 1]))
 save("breakpoints.csv", xfine, bump.(xfine), uniform.(xfine), vec(model(row(xfine))))
 save("breakpoints_nodes.csv", breaks, vec(model(row(breaks))))
 save("breakpoints_uniform.csv", nodes, bump.(nodes))
+# Contribution a_j σ(w_j x + b_j) of each neuron, sorted by breakpoint, and the output bias c
+w, b, a, c = vec(model[1].weight), model[1].bias, vec(model[2].weight), model[2].bias[1]
+order = sortperm(-b ./ w)
+save("breakpoints_neurons.csv", xfine, [a[j] * relu.(w[j] * xfine .+ b[j]) for j in order]...,
+     fill(c, length(xfine)))
 println("max error: uniform $(maximum(abs, bump.(xfine) - uniform.(xfine))), ",
         "network $(maximum(abs, bump.(xfine) - vec(model(row(xfine)))))")
 
@@ -120,3 +125,43 @@ scatter!(X[1, :], X[2, :], zcolor=vec(Y), c=:coolwarm, ms=3, msw=0.5, label=noth
 plot!(aspect_ratio=:equal, axis=false, grid=false, ticks=false, size=(600, 600),
       xlims=extrema(grid), ylims=extrema(grid), margin=0Plots.mm)
 savefig("data/spirals.png")
+
+# ── 6. Physics-informed neural network for -Δu = f in (0, 1)², u = 0 on the boundary ──
+using Statistics
+uexact(x, y) = sin(π * x) * sin(π * y)
+f(x, y) = 2π^2 * sin(π * x) * sin(π * y)
+Random.seed!(1)
+mp = 40
+θ = (W = 3randn(mp, 2), b = 2randn(mp), a = randn(mp) / mp, c = [0.0])
+# N(x) = c + Σ a_j tanh(w_j ⋅ x + b_j) and its Laplacian Σ a_j |w_j|² tanh''(w_j ⋅ x + b_j),
+# for points stored as the columns of a 2 × n matrix
+N(θ, X) = vec(θ.a' * tanh.(θ.W * X .+ θ.b)) .+ θ.c[1]
+function ΔN(θ, X)
+    t = tanh.(θ.W * X .+ θ.b)
+    return vec((θ.a .* sum(abs2, θ.W, dims=2))' * (-2 .* t .* (1 .- t .^ 2)))
+end
+points(xs, ys) = reduce(hcat, [[x, y] for x in xs for y in ys])
+g = LinRange(0, 1, 22)[2:end-1]
+X = points(g, g)                                 # 400 interior collocation points
+s = LinRange(0, 1, 21)
+B = hcat(points(s, [0, 1]), points([0, 1], s))   # 84 boundary points
+fX = f.(X[1, :], X[2, :])
+pinn_loss(θ) = mean((-ΔN(θ, X) .- fX) .^ 2) + 100 * mean(N(θ, B) .^ 2)
+state = Flux.setup(Adam(1e-2), θ)
+for k in 1:20000
+    l, grads = Flux.withgradient(pinn_loss, θ)
+    Flux.update!(state, θ, grads[1])
+end
+gf = LinRange(0, 1, 201)
+U = reshape(N(θ, points(gf, gf)), length(gf), length(gf))'   # U[j, i] = N(gf[i], gf[j])
+E = U - [uexact(x, y) for y in gf, x in gf]
+println("PINN 2D: loss $(pinn_loss(θ)), max error $(maximum(abs, E))")
+common = (aspect_ratio=:equal, xlims=(-0.03, 1.03), ylims=(-0.03, 1.03), framestyle=:box, tickfontsize=11,
+          titlefontsize=15, xticks=0:0.5:1, yticks=0:0.5:1)
+p1 = heatmap(gf, gf, U; c=:viridis, title="Network \$N_\\theta\$", common...)
+scatter!(p1, X[1, :], X[2, :], ms=1.2, msw=0, c=:white, label=nothing)
+scatter!(p1, B[1, :], B[2, :], ms=2.5, msw=0, c=:red, label=nothing)
+p2 = heatmap(gf, gf, 1e3E; c=:balance, clims=(-1, 1) .* maximum(abs, 1e3E),
+             title="Error \$(N_\\theta - u) \\times 10^3\$", common...)
+plot(p1, p2, layout=(1, 2), size=(1100, 470), margin=3Plots.mm)
+savefig("data/pinn2d.png")
