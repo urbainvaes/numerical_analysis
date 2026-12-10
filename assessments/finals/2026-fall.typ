@@ -7,6 +7,7 @@
 #import "@preview/codly-languages:0.1.10": *
 #import "@preview/fontawesome:0.6.0": fa-icon
 #import "@preview/cetz:0.4.2"
+#import "@preview/fletcher:0.5.8": diagram, node, edge
 
 // ─── Colors and fonts ─────────────────────────────────────────────────────────
 #let violet = rgb("#57068c")       // NYU violet
@@ -15,6 +16,10 @@
 #let sans = "Fira Sans"
 #let green = rgb("#2e7d4f")
 #let light-green = rgb("#e9f5ee")
+#let orange = rgb("#c05a00")       // bonus exercises
+#let light-orange = rgb("#fbeee2")
+// Color of the current exercise (orange for bonus exercises)
+#let accent = state("accent", violet)
 
 // Version with solutions: `--input solutions=true`
 #let solutions = sys.inputs.at("solutions", default: "false") == "true"
@@ -35,7 +40,7 @@
   implementation: (name: "Implementation exercise", icon: "laptop-code"),
 )
 #let marks-badge(n, bonus: false) = box(
-  fill: violet, radius: 0.7em, inset: (x: 0.6em, y: 0.25em),
+  fill: if bonus { orange } else { violet }, radius: 0.7em, inset: (x: 0.6em, y: 0.25em),
   text(font: sans, size: 0.8em, weight: "bold", fill: white)[#n #if bonus [bonus] marks],
 )
 
@@ -44,16 +49,17 @@
   let c = counter("exercise-" + kind)
   c.step()
   counter("claim").update(0)
+  accent.update(if bonus { orange } else { violet })
   context {
     let n = c.get().first()
     [#metadata((kind: kind, number: n, topic: topic, marks: marks, bonus: bonus)) <exercise>]
     block(
       width: 100%, inset: (left: 0.8em, y: 0.45em), below: 1.1em,
-      stroke: (left: 3pt + violet), fill: light-violet,
+      stroke: (left: 3pt + if bonus { orange } else { violet }), fill: if bonus { light-orange } else { light-violet },
       grid(
         columns: (1fr, auto), align: horizon,
         text(font: sans, size: 1.05em)[
-          #text(fill: violet)[#fa-icon(kinds.at(kind).icon, solid: true)]
+          #text(fill: if bonus { orange } else { violet })[#fa-icon(kinds.at(kind).icon, solid: true)]
           #h(0.3em)
           *#kinds.at(kind).name #n#if bonus [ (bonus)]* #h(0.4em) #text(fill: luma(35%))[#topic]
         ],
@@ -132,7 +138,7 @@
 // Same, with the marks of the item instead of a topic
 #let step(marks, body) = block(above: 1.2em, below: 0.6em, grid(
   columns: (1.2em, 1fr),
-  text(fill: violet)[▸], [(*#marks #if marks == 1 [mark] else [marks]*) #body],
+  context text(fill: accent.get())[▸], [(*#marks #if marks == 1 [mark] else [marks]*) #body],
 ))
 
 // ─── Document setup ──────────────────────────────────────────────────────────
@@ -855,7 +861,6 @@
     $ mat(A)^k vect(x)_0 = lambda_1^k (alpha_1 vect(v)_1 + sum_(i=2)^n alpha_i (lambda_i / lambda_1)^k vect(v)_i). $
     Deduce, using the previous item, the behavior of~$vect(x)_k$ as $k -> infinity$,
     and the rate at which the error decreases.
-    Does the sequence $(vect(x)_k)_(k >= 0)$ converge in the usual sense?
   ]
   #answer(1.2fr, label: none, solution: [
     The formula follows from $mat(A)^k vect(v)_i = lambda_i^k vect(v)_i$.
@@ -863,8 +868,6 @@
     and by the previous item, since $lambda_1^k > 0$,
     $ vect(x)_k = op("sign")(alpha_1) vect(v)_1 + cal(O) lr(((lambda_2 / lambda_1)^k), size: #120%). $
     The sequence therefore converges to $op("sign")(alpha_1) vect(v)_1$, with an error decreasing geometrically at rate $lambda_2 slash lambda_1$.
-    (For a symmetric matrix whose dominant eigenvalue is negative, the sign of~$vect(x)_k$ would alternate,
-    and only the direction of~$vect(x)_k$ would converge.)
   ])
   #pagebreak()
 
@@ -960,5 +963,72 @@
     ```
     The convergence rate for the eigenvector is $lambda_4 slash lambda_3 approx 0.14$, so 30 iterations suffice.
     Writing `y = A \ x` in the loop is also correct, but it recomputes a factorization of~$mat(A)$ at each iteration.
+  ])
+]
+
+#pagebreak()
+
+// ─── Bonus question: neural networks ─────────────────────────────────────────
+#question("Neural networks", 5, bonus: true)[
+  Let $sigma(x) = max(0, x)$ denote the ReLU function.
+  A neural network with one hidden layer of $m$ neurons is a function of the form
+  $ N(x) = c + sum_(j=1)^m a_j sigma(w_j x + b_j), $
+  with real parameters $c$ and $a_j, w_j, b_j$ for $j in {1, dots, m}$.
+  Such a network is usually represented by the diagram below.
+  The diagram is only a visual representation of the formula above, and contains no additional information:
+
+  #align(center, diagram(
+    spacing: (2.6cm, 0.55cm), node-stroke: 0.8pt + orange, node-fill: light-orange,
+    node((0, 1.5), $x$, shape: circle, width: 0.9cm, fill: white),
+    node((1, 0), $sigma$, shape: circle, width: 0.9cm),
+    node((1, 1), $sigma$, shape: circle, width: 0.9cm),
+    node((1, 2), $dots.v$, stroke: none, fill: none),
+    node((1, 3), $sigma$, shape: circle, width: 0.9cm),
+    node((2, 1.5), $N(x)$, shape: rect, inset: 6pt, fill: white),
+    edge((0, 1.5), (1, 0), "-|>", label: $w_1, b_1$, label-side: left),
+    edge((0, 1.5), (1, 1), "-|>"),
+    edge((0, 1.5), (1, 3), "-|>", label: $w_m, b_m$, label-side: right),
+    edge((1, 0), (2, 1.5), "-|>", label: $a_1$, label-side: left),
+    edge((1, 1), (2, 1.5), "-|>"),
+    edge((1, 3), (2, 1.5), "-|>", label: $a_m$, label-side: right),
+  ))
+
+  #step(2)[
+    Can the function $f(x) = x$ be represented exactly on~$real$ by such a network?
+    If so, give a network with as few neurons as possible.
+  ]
+  #answer(0.8fr, label: none, solution: [
+    *Yes:* $x = sigma(x) - sigma(-x)$ for all $x in real$, with $m = 2$.
+    One neuron is not enough, since $c + a_1 sigma(w_1 x + b_1)$ is constant on one side of its breakpoint
+    (or everywhere if $w_1 = 0$).
+  ])
+
+  #step(3)[
+    Can the piecewise linear function~$g$ below, defined on~$[0, 5]$ and with four breakpoints, be represented exactly on~$[0, 5]$
+    by such a network? If so, give the parameters of a network.
+
+    #align(center, cetz.canvas(length: 0.9cm, {
+      import cetz.draw: *
+      let pts = ((0, 0), (1, 2), (2, 1), (3, 1), (4, 3), (5, 2))
+      grid((0, 0), (5, 3), step: 1, stroke: 0.4pt + luma(85%))
+      line((-0.2, 0), (5.5, 0), mark: (end: ">"), stroke: 0.6pt)
+      line((0, -0.2), (0, 3.5), mark: (end: ">"), stroke: 0.6pt)
+      for x in range(1, 6) { content((x, -0.35), $#x$) }
+      for y in range(1, 4) { content((-0.35, y), $#y$) }
+      content((5.7, -0.05), $x$)
+      line(..pts, stroke: 1.3pt + orange)
+      for p in pts { circle(p, radius: 0.06, fill: orange, stroke: none) }
+      content((5.3, 2.05), text(fill: orange, $g$))
+    }))
+
+    _Hint: look for a network of the form $N(x) = sum_(j=1)^m a_j sigma(x + b_j)$,
+    i.e. with $c = 0$ and $w_j = 1$._
+  ]
+  #answer(1fr, label: none, solution: [
+    *Yes.* The slopes of~$g$ on the successive intervals are $2, -1, 0, 2, -1$,
+    so the slope changes by $-3$, $+1$, $+2$ and $-3$ at the breakpoints $1, 2, 3, 4$. Therefore, for $x in [0, 5]$,
+    $ g(x) = 2 sigma(x) - 3 sigma(x - 1) + sigma(x - 2) + 2 sigma(x - 3) - 3 sigma(x - 4), $
+    a network with $m = 5$ neurons, $c = 0$, $w_j = 1$, and $b_j = 0, -1, -2, -3, -4$.
+    One can check, e.g., that the right-hand side equals $3$ at $x = 4$.
   ])
 ]
