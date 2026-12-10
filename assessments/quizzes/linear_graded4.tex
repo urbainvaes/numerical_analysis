@@ -1,0 +1,311 @@
+\documentclass[a4paper]{article}
+\usepackage[margin=.8in]{geometry}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage[cache=true]{minted}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, allcolors=blue}
+\input{../../macros}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Name: }
+\ifdefined\showsolutions\lhead{Instructor copy}\fi
+\chead{Graded quiz 6 -- Linear systems}
+\rhead{\today}
+\newcommand{\answer}[1]{%
+    \ifdefined\showsolutions
+        \par\smallskip
+        {\small\color{blue!60!black}#1\par}
+    \fi
+}
+
+% Box in the answer grid, ticked in the solutions when the argument is 1.
+\newcommand{\gridbox}[1]{%
+    \ifdefined\showsolutions
+        \ifnum#1=1 {\color{blue!60!black}$\boxtimes$}\else$\square$\fi
+    \else
+        $\square$%
+    \fi
+}
+
+\begin{document}
+
+\pagestyle{empty}
+\thispagestyle{fancy}
+
+True or false? (unless otherwise specified.)
+In this quiz, $\mat A = \mat L + \mat D + \mat U$ denotes the decomposition of~$\mat A$
+into its strictly lower triangular, diagonal and strictly upper triangular parts.
+\ifdefined\showsolutions
+{\small\color{blue!60!black}Questions 1--15: 1 point for a correct answer, 0 otherwise.\par}
+\fi
+
+\begin{center}
+    \textbf{Answer grid}\par\smallskip
+
+    \smallskip
+    \normalsize
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{|c|*{15}{c|}}
+        \hline
+        & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
+        \hline
+        True  & \gridbox{0} & \gridbox{1} & \gridbox{1} & \gridbox{1} & \gridbox{1} & \gridbox{0} & \gridbox{0} & \gridbox{1} & \gridbox{1} & \gridbox{1} & \gridbox{0} & \gridbox{0} & \gridbox{0} & \gridbox{1} & \gridbox{1} \\
+        False & \gridbox{1} & \gridbox{0} & \gridbox{0} & \gridbox{0} & \gridbox{0} & \gridbox{1} & \gridbox{1} & \gridbox{0} & \gridbox{0} & \gridbox{0} & \gridbox{1} & \gridbox{1} & \gridbox{1} & \gridbox{0} & \gridbox{0} \\
+        \hline
+    \end{tabular}
+\end{center}
+
+\begin{enumerate}
+
+    \item
+        \textbf{Direct methods.}
+        The computational cost of the LU decomposition of a dense $n \times n$ matrix scales as~$\mathcal O(n^2)$.
+        \answer{\textbf{False.}
+        Gaussian elimination requires approximately $\frac{2}{3} n^3$ floating point operations,
+        so its cost scales as~$\mathcal O(n^3)$.
+        It is the forward and backward substitutions that cost~$\mathcal O(n^2)$.}
+
+    \item
+        \textbf{Direct methods.}
+        Assume that a lower triangular matrix~$\mat C$ with positive diagonal entries
+        such that $\mat A = \mat C \mat C^\t$ has already been calculated.
+        Then the linear system $\mat A \vect x = \vect b$ can be solved by one forward substitution
+        followed by one backward substitution.
+        \answer{\textbf{True.}
+        Solve $\mat C \vect y = \vect b$ by forward substitution,
+        and then $\mat C^\t \vect x = \vect y$ by backward substitution, since $\mat C^\t$ is upper triangular.}
+
+    \item
+        \textbf{Direct methods.}
+        The following Julia function correctly solves the linear system $\mat L \vect x = \vect b$
+        by forward substitution, for every invertible lower triangular matrix~\julia{L}:
+        \begin{minted}{julia}
+function forward(L, b)
+    n = length(b)
+    x = zeros(n)
+    for i in 1:n
+        x[i] = b[i]
+        for j in 1:i-1
+            x[i] -= L[i, j] * x[j]
+        end
+        x[i] /= L[i, i]
+    end
+    return x
+end
+        \end{minted}
+        \answer{\textbf{True.}
+        The code computes $x_1, x_2, \dotsc, x_n$ in this order, using the formula
+        $x_i = \frac{1}{\ell_{ii}} \bigl(b_i - \sum_{j=1}^{i-1} \ell_{ij} x_j\bigr)$,
+        in which $x_1, \dotsc, x_{i-1}$ have already been calculated.}
+
+    \item
+        \textbf{Conditioning.}
+        For every invertible matrix~$\mat A$, it holds that $\kappa_2(\mat A^{-1}) = \kappa_2(\mat A)$.
+        \answer{\textbf{True.}
+        $\kappa_2(\mat A^{-1}) = \norm{\mat A^{-1}}_2 \norm{(\mat A^{-1})^{-1}}_2 = \norm{\mat A^{-1}}_2 \norm{\mat A}_2 = \kappa_2(\mat A)$.}
+
+    \item
+        \textbf{Conditioning.}
+        If $\mat A$ is symmetric positive definite with smallest and largest eigenvalues $\lambda_{\min}$ and~$\lambda_{\max}$,
+        then $\kappa_2(\mat A) = \lambda_{\max} / \lambda_{\min}$.
+        \answer{\textbf{True.}
+        For a symmetric positive definite matrix, $\norm{\mat A}_2 = \lambda_{\max}$
+        and $\norm{\mat A^{-1}}_2 = 1/\lambda_{\min}$.}
+
+    \item
+        \textbf{Splitting methods.}
+        Consider Jacobi's iteration for a dense matrix $\mat A \in \real^{n \times n}$:
+        \begin{equation}
+            \label{eq:jacobi}
+            \mat D \vect x^{(k+1)} = - (\mat L + \mat U) \vect x^{(k)} + \vect b.
+        \end{equation}
+        The computational cost of one iteration scales as~$\mathcal O(n^3)$.
+        \answer{\textbf{False.}
+        One iteration requires a matrix-vector product with $\mat L + \mat U$, which costs $\mathcal O(n^2)$,
+        and a division by the diagonal entries, which costs $\mathcal O(n)$.}
+
+    \item
+        \textbf{Splitting methods.}
+        The following Julia code, where \julia{x} is an initial guess,
+        implements Jacobi's iteration~\eqref{eq:jacobi}:
+        \begin{minted}{julia}
+for k in 1:100
+    for i in 1:n
+        s = b[i]
+        for j in 1:n
+            if j != i
+                s -= A[i, j] * x[j]
+            end
+        end
+        x[i] = s / A[i, i]
+    end
+end
+        \end{minted}
+        \answer{\textbf{False.}
+        The vector \julia{x} is updated in place,
+        so when computing \julia{x[i]}, the new values of \julia{x[1]}, \dots, \julia{x[i-1]} are already used.
+        This is an implementation of the Gauss--Seidel method $(\mat D + \mat L) \vect x^{(k+1)} = - \mat U \vect x^{(k)} + \vect b$.
+        To implement Jacobi's method, the new iterate should be stored in a separate vector,
+        and copied into \julia{x} only at the end of the iteration.}
+
+    \item
+        \textbf{Splitting methods.}
+        One iteration of the Gauss--Seidel method $(\mat D + \mat L) \vect x^{(k+1)} = - \mat U \vect x^{(k)} + \vect b$
+        can be performed by forward substitution, without computing the inverse of $\mat D + \mat L$.
+        \answer{\textbf{True.}
+        The matrix $\mat D + \mat L$ is lower triangular,
+        so $\vect x^{(k+1)}$ is obtained by forward substitution with right-hand side $\vect b - \mat U \vect x^{(k)}$.}
+
+    \item
+        \textbf{Splitting methods.}
+        Jacobi's method for the linear system
+        \[
+            \begin{pmatrix}
+                10 & 1 & 2 \\
+                1 & 10 & 3 \\
+                2 & 1 & 10
+            \end{pmatrix}
+            \vect x = \vect b
+        \]
+        converges to the solution for every initial guess $\vect x^{(0)}$ and every $\vect b \in \real^3$.
+        \answer{\textbf{True.}
+        The matrix is strictly row diagonally dominant ($10 > 1 + 2$, $10 > 1 + 3$ and $10 > 2 + 1$),
+        which is a sufficient condition for the convergence of Jacobi's method.}
+
+    \item
+        \textbf{Richardson's method.}
+        Consider Richardson's iteration for solving $\mat A \vect x = \vect b$:
+        \begin{equation}
+            \label{eq:richardson}
+            \vect x^{(k+1)} = \vect x^{(k)} + \omega \left( \vect b - \mat A \vect x^{(k)} \right).
+        \end{equation}
+        If $\mat A = 2 \mat I$ and $\omega = \frac{1}{2}$,
+        then the iteration~\eqref{eq:richardson} converges to the solution for every initial guess.
+        \answer{\textbf{True.}
+        Here $\mat I - \omega \mat A = \mat 0$, whose spectral radius is~$0 < 1$.
+        In fact, the iteration reads $\vect x^{(k+1)} = \vect b / 2$,
+        so the exact solution is obtained after one iteration, whatever the initial guess.}
+
+    \item
+        \textbf{Optimization.}
+        Let $\mat A \in \real^{n \times n}$ be symmetric and invertible, and let $\vect b \in \real^n$.
+        Then $\vect x_*$ is the solution of $\mat A \vect x = \vect b$ if and only if
+        $\vect x_*$ is the minimizer of the function
+        \[
+            f(\vect x) = \frac{1}{2} \vect x^\t \mat A \vect x - \vect b^\t \vect x.
+        \]
+        \answer{\textbf{False.}
+        The gradient of~$f$ is $\nabla f(\vect x) = \mat A \vect x - \vect b$,
+        so the solution~$\vect x_*$ is always a critical point of~$f$,
+        but it is a minimizer only if $\mat A$ is positive definite.
+        For example, if $n = 1$ and $\mat A = -1$, then $f(x) = -\frac{x^2}{2} - b x$ is not bounded from below and has no minimizer.}
+
+    \item
+        \textbf{Steepest descent.}
+        If $\mat A \in \real^{n \times n}$ is symmetric positive definite,
+        then the steepest descent method with optimal step finds the exact solution
+        (in exact arithmetic) after at most $n$ iterations.
+        \answer{\textbf{False.}
+        This property holds for the conjugate gradient method, not for steepest descent,
+        whose iterates can zigzag towards the solution without ever reaching it
+        (see the illustration in the slides).}
+
+    \item
+        \textbf{Steepest descent.}
+        Consider the following implementation of the steepest descent method with optimal step,
+        for a dense symmetric positive definite matrix \julia{A} of size $n \times n$ and a vector \julia{b} of size~$n$:
+        \begin{minted}{julia}
+x = zeros(n)
+for k in 1:100
+    d = A*x - b
+    w = (d'd) / (d'*A*d)
+    x = x - w*d
+end
+        \end{minted}
+        The computational cost of one iteration of the loop scales as~$\mathcal O(n)$.
+        \answer{\textbf{False.}
+        Each iteration requires the matrix-vector products \julia{A*x} and \julia{A*d},
+        each of which costs $\mathcal O(n^2)$ operations for a dense matrix.
+        The other operations (dot products and vector updates) cost only $\mathcal O(n)$,
+        so the cost of one iteration scales as~$\mathcal O(n^2)$.}
+
+    \item
+        \textbf{Conjugate gradient.}
+        If $\mat A \in \real^{n \times n}$ is symmetric positive definite,
+        then the conjugate gradient method finds the exact solution (in exact arithmetic) after at most $n$ iterations.
+        \answer{\textbf{True.}
+        The method generates conjugate directions $\vect d_0, \vect d_1, \dotsc$,
+        and $\vect x^{(k)}$ minimizes $f$ over $\vect x^{(0)} + \Span\{\vect d_0, \dotsc, \vect d_{k-1}\}$,
+        which is the whole space~$\real^n$ when $k = n$.}
+
+    \item
+        \textbf{Conjugate directions.}
+        Let $\mat A \in \real^{n \times n}$ be symmetric positive definite,
+        and consider the associated inner product $\ip{\vect x, \vect y}_{\mat A} = \vect x^\t \mat A \vect y$.
+        Assume that $\vect e_1, \dotsc, \vect e_n$ form an orthonormal basis of~$\real^n$ for this inner product.
+        Then the solution to the linear system $\mat A \vect x = \vect b$ is given by
+        \[
+            \vect x_* = (\vect b^\t \vect e_1) \, \vect e_1 + \dotsb + (\vect b^\t \vect e_n) \, \vect e_n.
+        \]
+        \answer{\textbf{True.}
+        Expanding $\vect x_*$ in the orthonormal basis gives
+        $\vect x_* = \sum_{i=1}^n \ip{\vect e_i, \vect x_*}_{\mat A} \, \vect e_i$,
+        and $\ip{\vect e_i, \vect x_*}_{\mat A} = \vect e_i^\t \mat A \vect x_* = \vect e_i^\t \vect b = \vect b^\t \vect e_i$.
+        This is the idea behind the conjugate directions method.}
+
+    \item
+        \textbf{Bonus (Julia).}
+        Complete (on paper) the following Julia function,
+        which solves the linear system $\mat U \vect x = \vect b$ by backward substitution,
+        for an invertible upper triangular matrix~\julia{U} and a vector~\julia{b}.
+        Recall that the unknowns are computed in the order $x_n, x_{n-1}, \dotsc, x_1$, using the formula
+        \[
+            x_i = \frac{1}{u_{ii}} \left( b_i - \sum_{j = i+1}^{n} u_{ij} x_j \right).
+        \]
+        \ifdefined\showsolutions
+        \par\smallskip
+        \begingroup\small\color{blue!60!black}For example:
+        \begin{minted}{julia}
+function backward(U, b)
+    # U is an invertible upper triangular matrix
+    n = length(b)
+    x = zeros(n)
+    for i in n:-1:1
+        x[i] = b[i]
+        for j in i+1:n
+            x[i] -= U[i, j] * x[j]
+        end
+        x[i] /= U[i, i]
+    end
+    return x
+end
+        \end{minted}
+        \endgroup
+        \else
+        \begin{minted}{julia}
+function backward(U, b)
+    # U is an invertible upper triangular matrix
+    n = length(b)
+    x = zeros(n)
+
+
+
+
+
+
+
+
+
+    return x
+end
+        \end{minted}
+        \fi
+\end{enumerate}
+
+\end{document}

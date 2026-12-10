@@ -1,0 +1,175 @@
+\documentclass[a4paper]{article}
+\usepackage[margin=.8in]{geometry}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage[cache=true]{minted}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\input{../../macros}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Name: }
+\ifdefined\showsolutions\lhead{Instructor copy}\fi
+\chead{Quiz 6 -- Linear systems (practice quiz)}
+\rhead{\today}
+\usepackage{xcolor}
+\newcommand{\answer}[1]{%
+    \ifdefined\showsolutions
+        \par\smallskip
+        {\small\color{blue!60!black}#1\par}
+    \fi
+}
+
+% Box in the answer grid, ticked in the solutions when the argument is 1.
+\newcommand{\gridbox}[1]{%
+    \ifdefined\showsolutions
+        \ifnum#1=1 {\color{blue!60!black}$\boxtimes$}\else$\square$\fi
+    \else
+        $\square$%
+    \fi
+}
+
+\begin{document}
+
+\pagestyle{empty}
+\thispagestyle{fancy}
+
+True or false? (unless otherwise specified.)
+
+\begin{center}
+    \textbf{Answer grid}\par\smallskip
+
+    \smallskip
+    \normalsize
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{|c|*{11}{c|}}
+        \hline
+        & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 \\
+        \hline
+        True  & \gridbox{0} & \gridbox{0} & \gridbox{1} & \gridbox{0} & \gridbox{0} & \gridbox{1} & \gridbox{0} & \gridbox{0} & \gridbox{1} & \gridbox{1} & \gridbox{1} \\
+        False & \gridbox{1} & \gridbox{1} & \gridbox{0} & \gridbox{1} & \gridbox{1} & \gridbox{0} & \gridbox{1} & \gridbox{1} & \gridbox{0} & \gridbox{0} & \gridbox{0} \\
+        \hline
+    \end{tabular}
+\end{center}
+
+\begin{enumerate}
+
+    \item
+        \textbf{Direct methods.}
+        The computational cost of the forward substitution algorithm, for a matrix of size $n \times n$,
+        scales as~$\mathcal O(n)$.
+        \answer{\textbf{False.}
+        Computing the $i$-th unknown requires $\mathcal O(i)$ operations,
+        so the total cost scales as $\sum_{i=1}^{n} \mathcal O(i) = \mathcal O(n^2)$.}
+
+    \item
+        \textbf{Direct methods.}
+        The computational cost to calculate the LU decomposition of an invertible matrix scales as $\mathcal O(n^2)$.
+        \answer{\textbf{False.}
+        The computational cost scales as~$\frac{2}{3} n^3 + \mathcal O(n^2)$ in general.}
+
+    \item
+        \textbf{Direct methods.}
+        Suppose that $\mat A$ is a symmetric, positive definite matrix.
+        Calculating the Cholesky decomposition of~$\mat A$ requires fewer floating point operations than calculating the LU decomposition of~$\mat A$.
+        \answer{\textbf{True.}
+        The computational cost of the Cholesky decomposition is~$\frac{1}{3}n^3 + \mathcal O(n^2)$,
+        about half that of the LU decomposition.}
+
+    \item
+        \textbf{Conditioning.}
+        The condition number~$\kappa_2(\mat A)$ of a square invertible matrix~$\mat A$ is always strictly larger than 1.
+        \answer{\textbf{False.}
+        The condition number is always greater than \emph{or equal to}~1.
+        For the identity matrix, the condition number is~1.}
+
+    \item
+        \textbf{Spectral radius.}
+        The spectral radius of a square matrix~$\mat A$ is zero if and only if~$\mat A$ is zero.
+        \answer{\textbf{False.}
+        For example, the only eigenvalue of the nonzero matrix~\julia{A = [0 1; 0 0]} is~0,
+        so its spectral radius is~0.}
+
+    \item
+        \textbf{Conditioning.}
+        If the condition number of a matrix~$\mat A$ is very large ($\gg 1$),
+        then it is possible that rounding errors arising from floating point arithmetic will have a large impact on
+        the accuracy of the numerical solution to the linear system~$\mat A \vect x = \vect b$
+        (calculated by LU decomposition followed by forward and backward substitution, for example).
+        \answer{\textbf{True.}
+        The condition number bounds the amplification of relative perturbations of the data,
+        such as those caused by roundoff errors.}
+
+    \item
+        \textbf{Richardson's method.}
+        Suppose that $\mat A \in \real^{n \times n}$ is symmetric and positive definite,
+        and let $\vect b \in \real^n$.
+        Consider the following iterative method for solving the linear system $\mat A \vect x = \vect b$:
+        \begin{equation}
+            \label{eq:richardson}
+            \vect x^{(k+1)} = \vect x^{(k)} + \omega \left( \vect b - \mat A \vect x^{(k)} \right).
+        \end{equation}
+        This iteration converges to the exact solution of the linear system for all~$\omega \in \real$.
+        \answer{\textbf{False.}
+        For example, for~$\omega = 0$, it holds that $\vect x^{(k)} = \vect x^{(0)}$ for all~$k$.
+        Therefore, unless $\vect x^{(0)}$ coincides with the solution of the linear system,
+        the iteration does not converge to the solution.}
+
+    \item
+        \textbf{Richardson's method.}
+        The convergence speed of the iteration~\eqref{eq:richardson},
+        for the optimal value of~$\omega$,
+        is independent of the condition number~$\kappa_2(\mat A)$.
+        \answer{\textbf{False.}
+        For the optimal value of~$\omega$,
+        the error is multiplied at each iteration by at most
+        $\rho(\mat I - \omega_* \mat A) = \frac{\kappa_2(\mat A) - 1}{\kappa_2(\mat A) + 1}$:
+        the larger the condition number, the slower the convergence.}
+
+    \item
+        \textbf{Richardson's method.}
+        If~$\mat A$ is symmetric positive definite,
+        there always exists~$\omega \in \real$ such that
+        the iteration~\eqref{eq:richardson} converges.
+        \answer{\textbf{True.}
+        Any $\omega \in \bigl(0, 2/\lambda_{\max}(\mat A)\bigr)$ works,
+        since then $\lvert 1 - \omega \lambda \rvert < 1$ for every eigenvalue~$\lambda$ of~$\mat A$.}
+
+    \item
+        \textbf{Norms.}
+        If $\mat A$ is a nonzero matrix,
+        then its norm $\norm{\mat A}_2$ is strictly positive.
+        \answer{\textbf{True.}
+        If this was false, then $\lVert \, \cdot \, \rVert_2$ would not be called a norm.}
+
+    \item
+        \textbf{Direct methods.}
+        Suppose that we want to solve the linear systems~$\mat A \vect x = \vect b$ and $\mat A \vect x = \vect c$ by a direct method.
+        To this end, the LU decomposition of~$\mat A$ can be calculated only once.
+        \answer{\textbf{True.}
+        This is the advantage of calculating the LU decomposition,
+        compared to Gaussian elimination with corresponding operations on the right-hand side.}
+
+    \item
+        \textbf{Julia.}
+        Assuming that the matrix \julia{A} and the vector \julia{b} are already defined,
+        write (on paper) Julia code implementing 100 iterations of~\eqref{eq:richardson}.
+        \ifdefined\showsolutions
+        \par\smallskip
+        \begingroup\small\color{blue!60!black}For example:
+        \begin{minted}{julia}
+w = .01
+x = zeros(length(b))  # Initial guess
+for i in 1:100
+    x += w * (b - A*x)
+end
+        \end{minted}
+        \endgroup
+        \else
+        \vspace{4cm}
+        \fi
+\end{enumerate}
+
+\end{document}

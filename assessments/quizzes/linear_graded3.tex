@@ -1,0 +1,226 @@
+\documentclass[a4paper]{article}
+\usepackage[margin=.8in]{geometry}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage[cache=true]{minted}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\input{../../macros}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Name: }
+\ifdefined\showsolutions\lhead{Instructor copy}\fi
+\chead{Graded quiz 5 -- Linear systems}
+\rhead{\today}
+\usepackage{xcolor}
+\newcommand{\answer}[1]{%
+    \ifdefined\showsolutions
+        \par\smallskip
+        {\small\color{blue!60!black}#1\par}
+    \fi
+}
+
+% Box in the answer grid, ticked in the solutions when the argument is 1.
+\newcommand{\gridbox}[1]{%
+    \ifdefined\showsolutions
+        \ifnum#1=1 {\color{blue!60!black}$\boxtimes$}\else$\square$\fi
+    \else
+        $\square$%
+    \fi
+}
+
+\begin{document}
+
+\pagestyle{empty}
+\thispagestyle{fancy}
+
+True or false? (unless otherwise specified.)
+\ifdefined\showsolutions
+{\small\color{blue!60!black}Questions 1--15: 1 point for a correct answer, 0 otherwise.\par}
+\fi
+
+\begin{center}
+    \textbf{Answer grid}\par\smallskip
+
+    \smallskip
+    \normalsize
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{|c|*{15}{c|}}
+        \hline
+        & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
+        \hline
+        True  & \gridbox{1} & \gridbox{0} & \gridbox{0} & \gridbox{1} & \gridbox{1} & \gridbox{1} & \gridbox{0} & \gridbox{0} & \gridbox{1} & \gridbox{0} & \gridbox{1} & \gridbox{0} & \gridbox{0} & \gridbox{1} & \gridbox{1} \\
+        False & \gridbox{0} & \gridbox{1} & \gridbox{1} & \gridbox{0} & \gridbox{0} & \gridbox{0} & \gridbox{1} & \gridbox{1} & \gridbox{0} & \gridbox{1} & \gridbox{0} & \gridbox{1} & \gridbox{1} & \gridbox{0} & \gridbox{0} \\
+        \hline
+    \end{tabular}
+\end{center}
+
+\begin{enumerate}
+
+    \item
+        \textbf{Direct methods.}
+        The computational cost of the backward substitution algorithm, for an upper triangular matrix of size $n \times n$,
+        scales as~$\mathcal O(n^2)$.
+        \answer{\textbf{True.}
+        Computing the $i$-th unknown requires $\mathcal O(n - i + 1)$ operations,
+        so the total cost scales as $\mathcal O(n^2)$.}
+
+    \item
+        \textbf{Direct methods.}
+        To solve a linear system $\mat A \vect x = \vect b$, with $\mat A$ a general invertible matrix,
+        computing first the inverse~$\mat A^{-1}$ and then the product~$\mat A^{-1} \vect b$
+        requires fewer floating point operations than computing the LU decomposition of~$\mat A$
+        followed by forward and backward substitution.
+        \answer{\textbf{False.}
+        Both approaches have a cost of order~$n^3$, but computing the inverse has a larger prefactor.
+        It is also less numerically stable.}
+
+    \item
+        \textbf{Direct methods.}
+        Once the LU decomposition $\mat A = \mat L \mat U$ has been calculated,
+        solving the linear system $\mat A \vect x = \vect b$ for a new right-hand side~$\vect b$
+        requires $\mathcal O(n^3)$ floating point operations.
+        \answer{\textbf{False.}
+        It suffices to solve $\mat L \vect y = \vect b$ by forward substitution and then $\mat U \vect x = \vect y$ by backward substitution,
+        which requires only $\mathcal O(n^2)$ floating point operations.
+        This is why the LU decomposition can be reused for several right-hand sides.}
+
+    \item
+        \textbf{Direct methods.}
+        For a general matrix~$\mat A$ of size $n \times n$,
+        the computational cost of calculating the LU decomposition scales as~$\mathcal O(n^3)$.
+        \answer{\textbf{True.}
+        The computational cost is $\frac{2}{3} n^3 + \mathcal O(n^2)$ floating point operations.}
+
+    \item
+        \textbf{Direct methods.}
+        If $\mat A$ is symmetric and positive definite,
+        then there exists a lower triangular matrix $\mat C$ with positive diagonal entries such that $\mat A = \mat C \mat C^\t$.
+        \answer{\textbf{True.}
+        This is the Cholesky decomposition.}
+
+    \item
+        \textbf{Conditioning.}
+        For every invertible matrix~$\mat A$ and every real number~$\alpha \neq 0$,
+        it holds that $\kappa_2(\alpha \mat A) = \kappa_2(\mat A)$.
+        \answer{\textbf{True.}
+        We have $\kappa_2(\alpha \mat A) = \norm{\alpha \mat A}_2 \norm{\alpha^{-1} \mat A^{-1}}_2
+        = \lvert \alpha \rvert \lvert \alpha \rvert^{-1} \norm{\mat A}_2 \norm{\mat A^{-1}}_2 = \kappa_2(\mat A)$.}
+
+    \item
+        \textbf{Conditioning.}
+        If the determinant of an invertible matrix~$\mat A$ is very small,
+        for example $\lvert \det(\mat A) \rvert \leq 10^{-10}$,
+        then its condition number~$\kappa_2(\mat A)$ is very large.
+        \answer{\textbf{False.}
+        For example, $\mat A = 10^{-5} \mat I \in \real^{2 \times 2}$ satisfies $\det(\mat A) = 10^{-10}$,
+        but $\kappa_2(\mat A) = \kappa_2(\mat I) = 1$ by the previous item.}
+
+    \item
+        \textbf{Conditioning.}
+        The only matrix~$\mat A$ such that~$\kappa_2(\mat A) = 1$ is the identity matrix.
+        \answer{\textbf{False.}
+        For example, $\kappa_2(2 \mat I) = \kappa_2(\mat I) = 1$.}
+
+    \item
+        \textbf{Spectral radius.}
+        For every square matrix~$\mat A$, it holds that $\rho(\mat A) \leq \norm{\mat A}_2$.
+        \answer{\textbf{True.}
+        If $\mat A \vect v = \lambda \vect v$ with $\vect v \neq \vect 0$, then
+        $\lvert \lambda \rvert \norm{\vect v}_2 = \norm{\mat A \vect v}_2 \leq \norm{\mat A}_2 \norm{\vect v}_2$.}
+
+    \item
+        \textbf{Spectral radius.}
+        The spectral radius $\rho$ is a norm on the space of $n \times n$ matrices.
+        \answer{\textbf{False.}
+        The nonzero matrix $\begin{pmatrix} 0 & 1 \\ 0 & 0 \end{pmatrix}$ has spectral radius~0.}
+
+    \item
+        \textbf{Richardson's method.}
+        Suppose that $\mat A$ is symmetric and positive definite,
+        and let $\vect b \in \real^n$.
+        Consider Richardson's iteration for solving the linear system $\mat A \vect x = \vect b$:
+        \begin{equation}
+            \label{eq:richardson}
+            \vect x^{(k+1)} = \vect x^{(k)} + \omega \left( \vect b - \mat A \vect x^{(k)} \right).
+        \end{equation}
+        If $\omega \neq 0$ and the sequence $(\vect x^{(k)})$ converges to some vector~$\vect x_\infty$,
+        then~$\mat A \vect x_\infty = \vect b$.
+        \answer{\textbf{True.}
+        Taking the limit $k \to \infty$ in~\eqref{eq:richardson} gives
+        $\vect x_\infty = \vect x_\infty + \omega (\vect b - \mat A \vect x_\infty)$,
+        so $\omega (\vect b - \mat A \vect x_\infty) = \vect 0$.}
+
+    \item
+        \textbf{Richardson's method.}
+        If $\mat A$ is symmetric positive definite and $\omega < 0$,
+        then the iteration~\eqref{eq:richardson} converges to the solution of the linear system for every initial guess.
+        \answer{\textbf{False.}
+        For every eigenvalue $\lambda > 0$ of~$\mat A$, we have $1 - \omega \lambda > 1$,
+        so $\rho(\mat I - \omega \mat A) > 1$.}
+
+    \item
+        \textbf{Richardson's method.}
+        If $\mat A$ is symmetric with eigenvalues $1$, $4$ and~$9$,
+        then the iteration~\eqref{eq:richardson} with $\omega = \frac{1}{4}$
+        converges to the solution of the linear system for every initial guess.
+        \answer{\textbf{False.}
+        The iteration converges for every initial guess if and only if $\rho(\mat I - \omega \mat A) < 1$.
+        Here $\rho(\mat I - \frac14 \mat A) = \max\bigl\{ \frac34, 0, \lvert 1 - \frac94 \rvert \bigr\} = \frac54 > 1$.
+        Convergence requires $0 < \omega < \frac{2}{9}$.}
+
+    \item
+        \textbf{Richardson's method.}
+        If $\mat A$ is symmetric positive definite,
+        then the iteration~\eqref{eq:richardson} converges to the solution of the linear system for every initial guess
+        if and only if the spectral radius satisfies $\rho(\mat I - \omega \mat A) < 1$.
+        \answer{\textbf{True.}
+        The error $\vect e^{(k)} = \vect x^{(k)} - \vect x_*$ satisfies $\vect e^{(k)} = (\mat I - \omega \mat A)^k \vect e^{(0)}$,
+        and since $\mat I - \omega \mat A$ is symmetric,
+        $(\mat I - \omega \mat A)^k \to \mat 0$ if and only if $\rho(\mat I - \omega \mat A) < 1$.}
+
+    \item
+        \textbf{Link with optimization.}
+        If $\mat A$ is symmetric positive definite,
+        then a vector~$\vect x_*$ is the solution of the linear system~$\mat A \vect x = \vect b$
+        if and only if $\vect x_*$ is the minimizer of the function
+        \[
+            f(\vect x) = \frac{1}{2} \vect x^\t \mat A \vect x - \vect b^\t \vect x.
+        \]
+        \answer{\textbf{True.}
+        Since $\mat A$ is symmetric, $\nabla f(\vect x) = \mat A \vect x - \vect b$,
+        so $\mat A \vect x_* = \vect b$ if and only if $\nabla f(\vect x_*) = \vect 0$.
+        Since $\mat A$ is positive definite, the function~$f$ is strictly convex,
+        so this critical point is its unique minimizer.}
+
+    \item
+        \textbf{Bonus (Julia).}
+        Write (on paper) a Julia function \julia{forward(L, b)}
+        which solves the linear system $\mat L \vect x = \vect b$ by forward substitution,
+        for an invertible lower triangular matrix~\julia{L} and a vector~\julia{b}.
+        \ifdefined\showsolutions
+        \par\smallskip
+        \begingroup\small\color{blue!60!black}For example:
+        \begin{minted}{julia}
+function forward(L, b)
+    n = length(b)
+    x = zeros(n)
+    for i in 1:n
+        x[i] = b[i]
+        for j in 1:i-1
+            x[i] -= L[i, j] * x[j]
+        end
+        x[i] /= L[i, i]
+    end
+    return x
+end
+        \end{minted}
+        \endgroup
+        \else
+        \vspace{6cm}
+        \fi
+\end{enumerate}
+
+\end{document}
