@@ -4,6 +4,18 @@
 // (Arch package otf-font-awesome)
 #import "@preview/fontawesome:0.6.0": fa-icon
 
+// HTML export (html.typ, see README.md): the helpers below check `target()`
+// and produce semantic HTML elements, styled by html/notes.css, instead of
+// layout that has no equivalent in HTML.
+#let is-html() = target() == "html"
+// Content only in the PDF or only in the HTML version
+#let pdf-only(body) = context if not is-html() { body }
+#let html-only(body) = context if is-html() { body }
+// Font Awesome icon: the font in the PDF, the CSS classes of Font Awesome in HTML
+#let icon(name) = context if is-html() {
+  html.elem("i", attrs: (class: "fa-solid fa-" + name, "aria-hidden": "true"))
+} else { fa-icon(name, solid: true) }
+
 // Colors (preamble.tex)
 #let lightblue = rgb("#f1f8fb")
 #let lightgreen = rgb("#f1fbf4")
@@ -44,20 +56,24 @@
 // ---------------------------------------------------------------------------
 // Inline helpers
 
-#let tt(body) = text(font: mono, size: mono-scale * 1em, body)
+#let tt(body) = context if is-html() { html.code(body) } else { text(font: mono, size: mono-scale * 1em, body) }
 // Latin Modern has no OpenType small caps, but a separate Caps font
-#let textsc(body) = text(font: "Latin Modern Roman Caps", body)
+#let textsc(body) = context if is-html() { html.span(class: "smallcaps", body) } else { text(font: "Latin Modern Roman Caps", body) }
 // Indentation of a paragraph that follows an environment (a blank line after
 // \end{...} in LaTeX); Typst only indents paragraphs that follow a paragraph
-#let indent = h(parindent)
+#let indent = context if not is-html() { h(parindent) }
 // \verb: monospace text without syntax highlighting
 #let verb(code) = raw(code, lang: "txt")
 // \moreinfo: marks sections that are for information only
-#let moreinfo = super(typographic: false, text(fill: lightred, fa-icon("magnifying-glass-plus", solid: true)))
+#let moreinfo = context if is-html() {
+  html.span(class: "moreinfo", title: "For information only", icon("magnifying-glass-plus"))
+} else { super(typographic: false, text(fill: lightred, fa-icon("magnifying-glass-plus", solid: true))) }
 
 // \paragraph{...}: run-in heading
-#let paragraph(title, body) = block(above: 3.25 * ex + leading, below: leading,
-  [#text(font: heading-font, weight: "bold", title)#h(1em)#body])
+#let paragraph(title, body) = context if is-html() {
+  html.div(class: "paragraph", [#strong(title) #body])
+} else { block(above: 3.25 * ex + leading, below: leading,
+  [#text(font: heading-font, weight: "bold", title)#h(1em)#body]) }
 
 // ---------------------------------------------------------------------------
 // Math macros (macros.tex)
@@ -251,7 +267,27 @@
   })
 }
 
+// In HTML: a list of links, shown by notes.css as a sidebar on wide screens
+#let minitoc-html() = {
+  let start = here()
+  let next = query(selector(heading.where(level: 1)).after(start))
+  let target = selector(heading.where(level: 2)).or(heading.where(level: 3)).after(start)
+  if next.len() > 0 { target = target.before(next.first().location(), inclusive: false) }
+  let entries = query(target).filter(h => h.outlined)
+  html.nav(class: "minitoc", {
+    html.div(class: "minitoc-title")[Contents]
+    html.ul(entries.map(h => html.li(class: "level-" + str(h.level), link(h.location(), {
+      if h.numbering != none {
+        html.span(class: "prefix", numbering(h.numbering, ..counter(heading).at(h.location())))
+        [ ]
+      }
+      h.body
+    }))).join())
+  })
+}
+
 #let minitoc() = context {
+  if is-html() { return minitoc-html() }
   let start = here()
   let next = query(selector(heading.where(level: 1)).after(start))
   let target = selector(heading.where(level: 2)).or(heading.where(level: 3)).after(start)
@@ -268,9 +304,9 @@
 // Per-chapter PDFs: `part("name")` before a chapter starts it on a new page and
 // records that page; split.py then extracts build/typst/<name>.pdf from the book.
 
-#let part(name, output: true) = {
+#let part(name, output: true) = context if not is-html() {
   pagebreak(weak: true)
-  context [#metadata((name: name, page: here().page(), output: output)) <part>]
+  [#metadata((name: name, page: here().page(), output: output)) <part>]
 }
 
 // ---------------------------------------------------------------------------
@@ -346,7 +382,22 @@
 #let box-below = leading
 #let box-inset = (x: 0.5em, top: 0.3em + 1.5pt, bottom: 0.6em)
 
-#let env-box(kind, name, style, fill, icon, title, body) = {
+#let env-box-html(kind, name, style, icon, title, body) = {
+  let n = counter(figure.where(kind: kind)).get().first()
+  let number = if kind in per-chapter-kinds [#chapter-number(here()).#n] else [#n]
+  let note = if title != none [ (#title)]
+  let head = if style == "remark" {
+    [#emph[#name #number]#note#emph[.]]
+  } else {
+    [#if icon != none [#icon ]#strong[#name #number]#note#strong[.]]
+  }
+  html.div(class: "env env-" + style + " kind-" + kind,
+    [#html.span(class: "env-head", head) #body])
+}
+
+#let env-box(kind, name, style, fill, icon, title, body) = context if is-html() {
+  env-box-html(kind, name, style, icon, title, body)
+} else {
   let number = context {
     let n = counter(figure.where(kind: kind)).get().first()
     if kind in per-chapter-kinds [#chapter-number(here()).#n] else [#n]
@@ -384,22 +435,32 @@
 #let notation = environment("notation", [Notation], style: "definition", fill: lightblue)
 #let example = environment("example", [Example], style: "remark", fill: lightindigo)
 #let remark = environment("remark", [Remark], style: "remark", fill: lightindigo)
-#let exercise = environment("exercise", [Exercise], icon: fa-icon("gears", solid: true))
-#let compexercise = environment("exercise", [Exercise], icon: fa-icon("laptop", solid: true))
+#let exercise = environment("exercise", [Exercise], icon: icon("gears"))
+#let compexercise = environment("exercise", [Exercise], icon: icon("laptop"))
 // Tasks are numbered throughout the book, not per chapter
-#let task = environment("task", [Task], icon: fa-icon("laptop", solid: true))
+#let task = environment("task", [Task], icon: icon("laptop"))
 
 // \begin{proof}[Sketch of the proof] -> #proof(title: [Sketch of the proof])[...]
-#let proof(title: [Proof], body) = block(width: 100%, above: leading + 6pt, below: leading + 6pt, breakable: true,
-  [#emph[#title.]#h(0.5em)#body#h(1fr)#h(1em)$square.stroked$])
+#let proof(title: [Proof], body) = context if is-html() {
+  html.div(class: "proof", [#emph[#title.] #body])
+} else {
+  block(width: 100%, above: leading + 6pt, below: leading + 6pt, breakable: true,
+    [#emph[#title.]#h(0.5em)#body#h(1fr)#h(1em)$square.stroked$])
+}
 
-#let solution(body) = block(width: 100%, above: box-above, below: box-below,
+// In HTML, solutions are folded (<details>) and open on a click
+#let solution(body) = context if is-html() {
+  html.details(class: "solution", {
+    html.summary[Solution]
+    html.div(class: "solution-body", body)
+  })
+} else { block(width: 100%, above: box-above, below: box-below,
   breakable: true, fill: lightgreen, inset: box-inset, {
     // \small
     set text(size: 10pt)
     set par(leading: 1.213 * 12pt - 10pt, spacing: 1.213 * 12pt - 10pt)
     [#emph[Solution.]#h(5pt)#body#h(1fr)#h(1em)$triangle.stroked.t$]
-  })
+  }) }
 
 // ---------------------------------------------------------------------------
 // Algorithms (algorithm with the "ruled" float style, and algpseudocode)
@@ -408,7 +469,16 @@
 // that can be referenced with #lineref(<label>).
 
 #let algorithm(caption: none, ..lines) = figure(kind: "algorithm", supplement: [Algorithm],
-  numbering: "1", outlined: false, caption: caption, {
+  numbering: "1", outlined: false, caption: caption, context {
+    if is-html() {
+      return html.div(class: "algorithm-lines", lines.pos().enumerate().map(((i, line)) => {
+        let (level, body, ..rest) = line
+        let number = [#(i + 1):]
+        if rest.len() > 0 { number = [#number#metadata((algorithm-line: i + 1))#label(rest.first())] }
+        html.div(class: "algorithm-line", style: "padding-left: " + str(level * 1.5 + 2.2) + "em",
+          [#html.span(class: "line-number", number) #body])
+      }).join())
+    }
     let cells = ()
     for (i, line) in lines.pos().enumerate() {
       let (level, body, ..rest) = line
@@ -422,17 +492,24 @@
 
 #let lineref(lbl) = context {
   let line = query(lbl).first()
+  // In HTML, the metadata has no anchor to link to
+  if is-html() { return [line #line.value.algorithm-line] }
   link(line.location(), text(fill: darkblue)[line #line.value.algorithm-line])
 }
 
-#let algorithm-figure(it) = block(width: 100%, above: env-spacing, below: env-spacing, {
+#let algorithm-figure(it) = context if is-html() {
+  html.div(class: "algorithm", {
+    html.div(class: "algorithm-caption", [*#it.supplement #it.counter.display()* #it.caption.body])
+    it.body
+  })
+} else { block(width: 100%, above: env-spacing, below: env-spacing, {
   set align(left)
   set par(first-line-indent: 0pt)
   set block(spacing: 0pt)
   block(width: 100%, stroke: (top: 0.8pt, bottom: 0.4pt), inset: (y: 3pt),
     [*#it.supplement #it.counter.display()* #it.caption.body])
   block(width: 100%, stroke: (bottom: 0.4pt), inset: (y: 3pt), it.body)
-})
+}) }
 
 // ---------------------------------------------------------------------------
 // Figures and tables
@@ -442,6 +519,7 @@
   let n = it.counter.get().first()
   let number = if it.kind in per-chapter-kinds [#chapter-number(here()).#n] else [#n]
   let caption = [#it.supplement #number#it.separator#it.body]
+  if is-html() { return html.figcaption(caption) }
   layout(size => {
     if measure(caption).width <= size.width { align(center, caption) } else { align(left, caption) }
   })
@@ -454,6 +532,7 @@
 // LaTeX table in the style |c|c|...| with \hline between all rows. As with
 // \arraystretch = 1, rows are one line high: struts of 0.7 and 0.3 times the line height.
 #let tabular(stretch: 1, ..args) = context {
+  if is-html() { return table(..args) }
   let height = stretch * (par.leading + normalsize)
   set text(top-edge: 0.7 * height, bottom-edge: -0.3 * height)
   table(stroke: 0.4pt, align: center + horizon, inset: (x: 6pt, y: 0pt), ..args)
@@ -585,3 +664,85 @@
 
 // \fullcite: same style, without DOI, URL and edition
 #let fullcite(key) = cite(key, form: "full", style: "csl/fullcite.csl")
+
+// ---------------------------------------------------------------------------
+// HTML version (html.typ): one page per chapter, styled by html/notes.css
+
+// Interactive illustration, drawn by html/widgets.js; absent from the PDF
+// (the html module exists only when the html feature is enabled, so it is
+// used only in branches evaluated in HTML export)
+#let widget(name, caption: none) = context if is-html() {
+  html.figure(class: "widget", {
+    html.elem("div", attrs: (class: "widget-body", "data-widget": name))
+    if caption != none { html.figcaption(caption) }
+  })
+}
+
+#let chapter-heading-html(it) = {
+  counter(math.equation).update(0)
+  for kind in per-chapter-kinds { counter(figure.where(kind: kind)).update(0) }
+  html.h1(class: "chapter-title", {
+    if it.numbering != none {
+      html.span(class: "chapter-number", [#it.supplement #counter(heading).display(it.numbering)])
+    }
+    it.body
+  })
+}
+
+// Numbered display equations: the number is not part of the MathML output
+#let equation-html(it) = {
+  if it.numbering == none { return it }
+  let n = counter(math.equation).get().first()
+  html.div(class: "equation", {
+    it
+    html.div(class: "equation-number", [(#chapter-number(here()).#n)])
+  })
+}
+
+#let book-html(body) = {
+  set text(lang: "en")
+  set raw(lang: "julia", theme: "julia.tmTheme")
+  set math.equation(supplement: none)
+  show "≤": "⩽"
+  show "≥": "⩾"
+  show math.equation.where(block: true): equation-html
+  // Typst wraps all matched delimiters in lr, which become stretchy in MathML;
+  // Chromium then draws larger delimiters with extra space, as in (0.1)_10.
+  // As in TeX, only explicit lr(...) and big(...) (an lr around an automatic
+  // one) are stretchy; the size is changed slightly to mark them as processed.
+  show math.lr: it => {
+    if it.body.func() == math.lr { math.lr(it.body.body, size: it.size + 0.001pt) }
+    else if it.size != 100% + 0pt { it }
+    else { it.body }
+  }
+  // MathML has no overline element: an accent instead
+  show math.overline: it => math.accent(it.body, "\u{203E}")
+  // Centering is done by notes.css; grids (diagrams) are drawn as inline SVG
+  show align: it => it.body
+  show grid: it => html.frame(it)
+  // Figures are drawn by Typst as inline SVG (this also converts PDF images)
+  // (relative widths refer to the width of the text in the PDF)
+  show image: it => html.frame(block(width: 16cm, it))
+  set figure.caption(separator: [: ])
+  show figure.caption: figure-caption
+  show figure: it => if it.kind in theorem-kinds { it.body } else { it }
+  show figure.where(kind: "algorithm"): algorithm-figure
+  show ref: reference
+  show cite: it => {
+    if it.form != "normal" or it.style != auto { return it }
+    let number = cite(it.key, style: "csl/number.csl")
+    [\[#number#if it.supplement != none [, #it.supplement]\]]
+  }
+  show heading.where(level: 1): set heading(supplement: [Chapter])
+  show heading.where(level: 2): set heading(supplement: [Section])
+  show heading.where(level: 1): chapter-heading-html
+  show heading.where(level: 4): set heading(numbering: none, outlined: false)
+  body
+}
+
+#let references-html() = {
+  let bib = read("/references.bib")
+  bib = bib.replace(regex("(?i)\bauthor\s*=\s*\{\s*\},?"), "")
+  bib = bib.replace(regex("(?i)(\bpublisher\s*=\s*)\{([^{}]*)\}"), m => m.captures.at(0) + "{{" + m.captures.at(1) + "}}")
+  bibliography(bytes(bib), title: [Bibliography], style: "csl/trad-abbrv.csl", full: true)
+}

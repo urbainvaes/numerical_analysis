@@ -134,6 +134,14 @@ the bits~$(b_1, b_2, dots)$ in the binary representation of $x = (0.b_1 b_2 b_3 
   as we saw in~@example:converting_binary_to_decimal.
 ]
 
+#widget("binary-conversion", caption: [
+  @algo:conversion_to_binary step by step.
+  Enter a number $x in [0, 1)$, as a decimal number or as a fraction,
+  and press _Step_ or _Play_.
+  When $x$ takes a value that it already took at the start of a previous iteration,
+  the bits obtained since then repeat forever.
+])
+
 == Set of values representable in floating point formats <sec:set_of_values>
 We mentioned in the introduction that,
 because of memory limitations,
@@ -311,6 +319,17 @@ it rarely needs worrying about.
   ],
 ) <fig:float64_spacing_denormalized>
 
+#widget("float-line", caption: [
+  The positive numbers in a small floating point format $floating(p, E_min, E_max)$,
+  with denormalized numbers in orange.
+  The spacing between successive numbers doubles at each power of 2.
+  Choose a real number $x$ by clicking on the figure:
+  the arrow points to the nearest member $fl(x)$ of the format.
+  The bottom panel shows the relative error $|x - fl(x)| \/ |x|$,
+  which is bounded by $1/2 epsilon_M$ as in @prop:relative_error_and_machine_epsilon,
+  except in the range of denormalized numbers.
+])
+
 #example[
   In Julia,
   the machine epsilon can be obtained using the `eps` function.
@@ -425,6 +444,12 @@ $ (x madd y) madd z != x madd (y madd z) $
   $ (1.underbrace(0000000000, "10 zeros")11)_2. $
   This time the nearest member of $floating_16$ is given by $1 + 2^(-10)$.
 ]
+
+#widget("float-arithmetic", caption: [
+  Machine arithmetic: the exact result of the operation between the floating point numbers $fl(x)$ and $fl(y)$ is rounded to the nearest member of the format.
+  Numbers can be entered in decimal notation, as fractions, or in the form `3*2^-13`.
+  The first two examples reproduce the calculation above.
+])
 
 #indent When a numerical computation unexpectedly returns `Inf` or `-Inf`,
 we say that an _overflow error_ occurred.
@@ -595,6 +620,13 @@ One may determine the exponent and significand of a floating point number from t
   and these behave slightly differently.
   For example $#tt[1/(0.0) = Inf]$ but $#tt[1/(-0.0) = -Inf]$.
 ] <remak:non_uniqueness_0>
+
+#widget("float-bits", caption: [
+  Encoding of floating point numbers.
+  Enter a value, or click on the bits to change them, and see how the bits are decoded.
+  The buttons _previous_ and _next_ change the bit string, seen as an integer, by one:
+  for positive numbers, this gives the predecessor and successor in the format.
+])
 
 == Integer formats~#moreinfo <sec:what_about_integer_formats>
 
@@ -1022,6 +1054,15 @@ such as `2^64` evaluating to 0.
   image("/figures/numerical_differentiation.pdf", width: 80%),
   caption: [Solution to @exercise_differentiation.],
 ) <fig:differentiation>
+
+#widget("finite-differences", caption: [
+  Error of the approximation $(f(delta) - f(0)) \/ delta$ of $f'(0)$ for $f = exp$, as in @fig:differentiation, computed in your browser.
+  For large $delta$, the truncation error, of order $delta$, dominates;
+  for small $delta$, the round-off error, of order $epsilon_M \/ delta$, dominates.
+  The total error is smallest for $delta$ of the order of $sqrt(epsilon_M)$.
+  With the centered difference $(f(delta) - f(-delta)) \/ (2 delta)$,
+  the truncation error is of order $delta^2$, and the optimal $delta$ is of the order of $epsilon_M^(1\/3)$.
+])
 
 #exercise[
   Explain why `exp(log(Float16(7))) == 7` is `false`.

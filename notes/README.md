@@ -13,6 +13,24 @@ Requirements: Typst ≥ 0.14, Python 3 and `qpdf` (to split the book into
 chapters), and the fonts below. The Typst package `@preview/fontawesome` is
 downloaded automatically on the first build.
 
+## HTML version
+
+    make html             # ../build/notes/html/index.html, one page per chapter
+
+This needs Typst ≥ 0.15, whose HTML and bundle exports are experimental,
+and `fc-match` to find the fonts below, which are embedded in `fonts.css`.
+The pages are static: open `../build/notes/html/index.html` in a browser.
+
+- `html.typ`: entry point, with the list of chapters in the HTML version (for now,
+  only chapter 1);
+- `html/notes.css`: style, with a dark mode;
+- `html/embed_fonts.py`: writes `fonts.css`, with the fonts as data URIs;
+- `html/widgets.js`: interactive illustrations, placed in the chapters with
+  `#widget("name", caption: [...])` and absent from the PDF;
+- in `template.typ`, the helpers check `target()` to produce HTML elements; solutions
+  are folded (`<details>`), and `pdf-only[...]` / `html-only[...]` restrict content
+  to one version.
+
 ## Fonts
 
 The fonts are those of the LaTeX version, and must be installed as system fonts:
