@@ -237,7 +237,7 @@
 
   #answer-grid(
     range(1, 16).map(str),
-    answers: (true, true, false, true, true, false, true, true, false, false, true, false, false, false, false),
+    answers: (true, true, false, true, true, false, false, true, false, false, true, false, false, false, false),
   )
 
   + Let $(placeholder)_2$ denote binary representation. Then $(0.101)_2 times (100)_2 = (10.1)_2$.
@@ -252,7 +252,7 @@
 
   + The machine epsilon `eps()` is the smallest positive number that can be represented exactly in the `Float64` format.
 
-  + The interval~$[1, 2)$ contains as many `Float64` numbers as the interval~$[2, 4)$.
+  + The interval~$[1, 2)$ contains as many `Float64` numbers as the interval~$[2, 3)$.
 
   + In Julia, the expression `10 / 2` evaluates to a number of type `Float64`.
 
@@ -290,8 +290,9 @@
       not the smallest positive one. Much smaller numbers are representable:
       `floatmin()` $= 2^(-1022)$ is the smallest positive normalized number,
       and `nextfloat(0.0)` $= 2^(-1074)$ is the smallest positive subnormal number.
-    + *True:* each interval contains $2^(52)$ numbers, one for each value of the 52 bits of the mantissa;
-      only the spacing differs, $epsilon$ in~$[1, 2)$ and $2 epsilon$ in~$[2, 4)$.
+    + *False:* the interval~$[1, 2)$ contains $2^(52)$ numbers, one for each value of the 52 bits of the mantissa,
+      with spacing~$epsilon$. In~$[2, 4)$, the spacing is $2 epsilon$, so the interval~$[2, 3)$, of length~$1$,
+      contains only $2^(51)$ numbers, half as many.
     + *True:* the operator `/` always returns a floating point number, here `5.0`, even when both arguments are integers.
       Integer division is written `div(10, 2)` or `10 ÷ 2`, which gives the `Int64` number `5`.
     + *False:* since $2^(53) < 10^(16) < 2^(54)$, the spacing between `Float64` numbers near $10^(16)$ is~$2$.
@@ -695,18 +696,18 @@
     Let $(x_k)_(k >= 0)$ be a sequence of real numbers with $x_k != x_*$ for all~$k$.
     State the definition of convergence of $(x_k)_(k >= 0)$ to~$x_*$ with order $q >= 1$.
   ]
-  #answer(0.6fr, label: none, solution: [
+  #answer(0.45fr, label: none, solution: [
     The sequence converges to~$x_*$ with order~$q$ if $x_k -> x_*$ and
     $ lim_(k -> infinity) abs(x_(k+1) - x_*) / abs(x_k - x_*)^q in (0, infinity). $
     The convergence is called quadratic if $q = 2$.
   ])
 
-  #step(2)[
+  #step(5)[
     Assume that $f(x_*) = 0$, $f'(x_*) != 0$ and $f''(x_*) != 0$,
     and that the sequence $(x_k)_(k >= 0)$ converges to~$x_*$, with $x_k != x_*$ for all~$k$.
     Prove that the convergence is quadratic.
   ]
-  #answer(1fr, label: none, solution: [
+  #answer(1.6fr, label: none, solution: [
     By Taylor's theorem, there is $xi_k$ between $x_k$ and~$x_*$ such that
     $ 0 = f(x_*) = f(x_k) + f'(x_k) (x_* - x_k) + 1/2 f''(xi_k) (x_* - x_k)^2. $
     For $k$ large enough, $f'(x_k) != 0$ by continuity, and dividing by $f'(x_k)$ gives, by definition of~$x_(k+1)$,
@@ -714,6 +715,8 @@
     Since $x_k -> x_*$ and $xi_k -> x_*$, we deduce
     $ lim_(k -> infinity) abs(x_(k+1) - x_*) / abs(x_k - x_*)^2 = abs(f''(x_*)) / (2 abs(f'(x_*))) in (0, infinity). $
   ])
+
+  #pagebreak()
 
   #step(2)[
     Let $f(x) = x^m$ for an integer $m >= 2$, so that $x_* = 0$ is a root with $f'(x_*) = 0$.
@@ -728,32 +731,12 @@
     near~$x_*$, both $f$ and~$f'$ are small, and $F'(x) = 1 - 1 slash m != 0$, so the fixed point iteration only converges linearly.
   ])
 
-  #pagebreak()
-
-  #step(3)[
-    Let $a > 0$. Write the Newton--Raphson iteration for the function $f(x) = x^2 - a$,
-    and prove that, for all $k in NN$,
-    $ x_(k+1) - sqrt(a) = (x_k - sqrt(a))^2 / (2 x_k). $
-    Deduce that $x_k >= sqrt(a)$ for all $k >= 1$ if $x_0 > 0$.
-    Assuming that $x_k -> sqrt(a)$ with $x_k != sqrt(a)$ for all~$k$, what is the order of convergence?
-  ]
-  #answer(1fr, label: none, solution: [
-    Since $f'(x) = 2 x$, the iteration reads
-    $ x_(k+1) = x_k - (x_k^2 - a) / (2 x_k) = 1/2 (x_k + a / x_k). $
-    Therefore
-    $ x_(k+1) - sqrt(a) = (x_k^2 - 2 sqrt(a) x_k + a) / (2 x_k) = (x_k - sqrt(a))^2 / (2 x_k). $
-    If $x_k > 0$, then the right-hand side is nonnegative, so $x_(k+1) >= sqrt(a) > 0$,
-    and the claim follows by induction.
-    Finally, the identity gives
-    $ abs(x_(k+1) - sqrt(a)) / abs(x_k - sqrt(a))^2 = 1 / (2 x_k) -> 1 / (2 sqrt(a)) in (0, infinity), $
-    so the convergence is quadratic, consistently with the second item since $f'(sqrt(a)) = 2 sqrt(a) != 0$ and $f'' = 2 != 0$.
-  ])
-
   #step(2)[
-    For $a = 2$ and $x_0 = 3$, illustrate graphically the first two iterations of the Newton--Raphson method
-    for the function $f(x) = x^2 - a$ of the previous item.
+    Illustrate graphically the first two iterations of the Newton--Raphson method
+    for the function $f(x) = x^2 - 2$, starting from $x_0 = 3$.
   ]
   #answer(1.5fr, label: none, solution: [
+    The iteration reads $x_(k+1) = x_k - (x_k^2 - 2) slash (2 x_k) = (x_k + 2 slash x_k) slash 2$.
     The iterate $x_(k+1)$ is the point where the tangent to the graph of~$f$ at $(x_k, f(x_k))$ crosses the horizontal axis.
     We obtain $x_1 = 11/6 approx 1.833$ and $x_2 = 193/132 approx 1.462$, whereas $sqrt(2) approx 1.414$.
     #align(center, cetz.canvas(length: 2.4cm, {
@@ -784,7 +767,7 @@
   We wish to compute a root~$x_*$ of a function $f: real -> real$ using the secant method
   $ x_(k+1) = x_k - f(x_k) (x_k - x_(k-1)) / (f(x_k) - f(x_(k-1))). $
 
-  #step(3)[
+  #step(5)[
     Write a function `secant(f, x0, x1; tol=1e-12, maxiter=100)` implementing the secant method.
     The function should return the vector of all the iterates $(x_0, x_1, dots, x_k)$,
     stop as soon as $abs(x_k - x_(k-1)) <= upright("tol")$,
@@ -809,28 +792,6 @@
         error("The secant method did not converge")
     end
     ```
-  ])
-
-  #step(2)[
-    Write code that calls the function `secant` you wrote in the previous item for the function $f(x) = x - cos(x)$, with $x_0 = 0$ and $x_1 = 1$,
-    and plots the error $abs(x_k - x_*)$ as a function of~$k$, with a logarithmic scale on the vertical axis.
-    Since $x_*$ is unknown, you may use the last iterate as an approximation of~$x_*$.
-    What behavior do you expect to observe?
-  ]
-  #answer(1fr, label: none, body: ```julia
-  using Plots
-  ```, solution: [
-    ```julia
-    using Plots
-    f(x) = x - cos(x)
-    xs = secant(f, 0.0, 1.0)
-    errors = abs.(xs[1:end-1] .- xs[end])
-    plot(0:length(errors)-1, errors, yscale=:log10, marker=:circle, xlabel="k", ylabel="error", label=false)
-    ```
-    The errors are approximately $0.74$, $0.26$, $5.4 times 10^(-2)$, $2.8 times 10^(-3)$, $3.4 times 10^(-5)$, $2.1 times 10^(-8)$ and $1.6 times 10^(-13)$.
-    The convergence is superlinear, with order equal to the golden ratio $(1 + sqrt(5)) slash 2 approx 1.618$ for a simple root:
-    the curve bends downward on a logarithmic scale, but less steeply than for the Newton--Raphson method,
-    since the number of correct digits is multiplied by about~$1.6$ at each iteration, rather than doubled.
   ])
 ]
 
@@ -972,7 +933,7 @@
 #question("Neural networks", 5, bonus: true)[
   Let $sigma(x) = max(0, x)$ denote the ReLU function.
   A neural network with one hidden layer of $m$ neurons is a function of the form
-  $ N(x) = c + sum_(j=1)^m a_j sigma(w_j x + b_j), $
+  #math.equation(block: true, numbering: "(1)", $ N(x) = c + sum_(j=1)^m a_j sigma(w_j x + b_j), $) <eq:network>
   with real parameters $c$ and $a_j, w_j, b_j$ for $j in {1, dots, m}$.
   Such a network is usually represented by the diagram below.
   The diagram is only a visual representation of the formula above, and contains no additional information:
@@ -994,8 +955,9 @@
   ))
 
   #step(2)[
-    Can the function $f(x) = x$ be represented exactly on~$real$ by such a network?
-    If so, give a network with as few neurons as possible.
+    Can the function $f(x) = x$ be represented exactly on~$real$ by a network,
+    that is, by a function of the form~#link(<eq:network>)[(1)] for some~$m$ and some parameters?
+    If so, give such a representation with as few neurons as possible.
   ]
   #answer(0.8fr, label: none, solution: [
     *Yes:* $x = sigma(x) - sigma(-x)$ for all $x in real$, with $m = 2$.
@@ -1005,7 +967,7 @@
 
   #step(3)[
     Can the piecewise linear function~$g$ below, defined on~$[0, 5]$ and with four breakpoints, be represented exactly on~$[0, 5]$
-    by such a network? If so, give the parameters of a network.
+    by a function of the form~#link(<eq:network>)[(1)]? If so, give its parameters.
 
     #align(center, cetz.canvas(length: 0.9cm, {
       import cetz.draw: *
